@@ -16,6 +16,7 @@ Copyright (c) 2012- SUN Junwen
 #include "jsminndd.h"
 #include "setting.h"
 #include "instanceobj.h"
+#include "rutranslator.h"
 #ifdef WIN32
 #include <Windows.h>
 #endif
@@ -35,7 +36,7 @@ Copyright (c) 2012- SUN Junwen
 #endif
 
 	NDD_EXPORT bool NDD_PROC_IDENTIFY(NDD_PROC_DATA* pProcData);
-	NDD_EXPORT int NDD_PROC_MAIN(QWidget* pNotepad, const QString& strFileName, std::function<QsciScintilla* ()>getCurEdit, std::function<bool(int, void*)> pluginCallBack, NDD_PROC_DATA* procData);
+	NDD_EXPORT int NDD_PROC_MAIN(QWidget* pNotepad, const QString& strFileName, std::function<QsciScintilla*(QWidget*)>getCurEdit, std::function<bool(QWidget*, int, void*)> pluginCallBack, NDD_PROC_DATA* procData);
 
 
 #ifdef __cplusplus
@@ -47,8 +48,38 @@ Copyright (c) 2012- SUN Junwen
 
 //QList< InstanceObj*> s_instanceList;
 
-std::function<QsciScintilla* ()> s_getCurEdit;
-std::function<bool (int, void*)> s_invokeMainFun;
+std::function<QsciScintilla*(QWidget*)> s_getCurEdit;
+std::function<bool(QWidget*, int, void*)> s_invokeMainFun;
+
+// Перевод интерфейса плагина на русский (см. rutranslator.h)
+static const RuEntry s_ruTable[] = {
+	{ "JSTool", "JSTool" },
+	{ "Js Tool For Ndd/from Sun Junwen", "Инструменты JavaScript для Ndd (автор оригинала Sun Junwen)" },
+	{ "JS Min", "Сжать JS" },
+	{ "JS Min(New file)", "Сжать JS (в новый файл)" },
+	{ "JS Format", "Форматировать JS" },
+	{ "Options...", "Параметры..." },
+	{ "Error", "Ошибка" },
+	{ "JS Min Failed !", "Не удалось сжать JS!" },
+	{ "JSFormat Failed !", "Не удалось отформатировать JS!" },
+	{ "JS Tool Setting file lost !", "Файл настроек плагина не найден!" },
+	{ "Setting", "Настройки" },
+	{ "Basic End of line:", "Окончание строки по умолчанию:" },
+	{ "Auto detect", "Определять автоматически" },
+	{ "Windows (CRLF \\r\\n)", "Windows (CRLF \\r\\n)" },
+	{ "Unix (LF \\n)", "Unix (LF \\n)" },
+	{ "Min", "Сжатие" },
+	{ "Keep comments (/*...*/) at the top of codes.", "Сохранять комментарии (/*...*/) в начале кода." },
+	{ "Format", "Форматирование" },
+	{ "Indent:", "Отступ:" },
+	{ "Use", "Использовать" },
+	{ "spaces instead of tab (t).", "пробелов вместо табуляции." },
+	{ "Keep indent in empty line. (NOT recommended)", "Сохранять отступ в пустых строках (не рекомендуется)" },
+	{ "{...}:", "{...}:" },
+	{ "New line before '{'.", "Переносить '{' на новую строку." },
+	{ "Ok", "ОК" },
+	{ "Cancel", "Отмена" },
+};
 
 bool NDD_PROC_IDENTIFY(NDD_PROC_DATA* pProcData)
 {
@@ -56,6 +87,7 @@ bool NDD_PROC_IDENTIFY(NDD_PROC_DATA* pProcData)
 	{
 		return false;
 	}
+	ensureRuTranslator(s_ruTable);
 	pProcData->m_strPlugName = QObject::tr("JSTool");
 	pProcData->m_strComment = QObject::tr("Js Tool For Ndd/from Sun Junwen");
 
@@ -75,8 +107,10 @@ bool NDD_PROC_IDENTIFY(NDD_PROC_DATA* pProcData)
 //getCurEdit:从NDD主程序传递过来的仿函数，通过该函数获取当前编辑框操作对象QsciScintilla
 //pProcData:如果pProcData->m_menuType = 0 ,则该指针为空；如果pProcData->m_menuType = 1，则该指针有值。目前需要关心s_procData.m_rootMenu
 //开发者可以在该菜单下面，自行创建二级菜单
-int NDD_PROC_MAIN(QWidget* pNotepad, const QString &strFileName, std::function<QsciScintilla*()>getCurEdit, std::function<bool(int, void*)> pluginCallBack,NDD_PROC_DATA* pProcData)
+int NDD_PROC_MAIN(QWidget* pNotepad, const QString &strFileName, std::function<QsciScintilla*(QWidget*)>getCurEdit, std::function<bool(QWidget*, int, void*)> pluginCallBack,NDD_PROC_DATA* pProcData)
 {
+
+	ensureRuTranslator(s_ruTable);
 
 	InstanceObj* pInstanse = nullptr;
 
@@ -94,17 +128,17 @@ int NDD_PROC_MAIN(QWidget* pNotepad, const QString &strFileName, std::function<Q
 	s_getCurEdit = getCurEdit;
 	s_invokeMainFun = pluginCallBack;
 
-	pInstanse->m_rootMenu->addAction("JS Min", [=]() {
+	pInstanse->m_rootMenu->addAction(QObject::tr("JS Min"), [=]() {
 		pInstanse->jsMinCurrent(false);
 	});
 
-	pInstanse->m_rootMenu->addAction("JS Min(New file)", [=]() {
+	pInstanse->m_rootMenu->addAction(QObject::tr("JS Min(New file)"), [=]() {
 		pInstanse->jsMinCurrent(true);
 		});
 
 	pInstanse->m_rootMenu->addSeparator();
 
-	pInstanse->m_rootMenu->addAction("JS Format", [=]() {
+	pInstanse->m_rootMenu->addAction(QObject::tr("JS Format"), [=]() {
 		pInstanse->jsFormat();
 		}, QKeySequence("ctrl+alt+m"));
 
@@ -112,7 +146,7 @@ int NDD_PROC_MAIN(QWidget* pNotepad, const QString &strFileName, std::function<Q
 
 	pInstanse->m_rootMenu->addSeparator();
 
-	pInstanse->m_rootMenu->addAction("Options...", [=]() {
+	pInstanse->m_rootMenu->addAction(QObject::tr("Options..."), [=]() {
 		pInstanse->optionsWin();
 		});
 

@@ -3316,6 +3316,7 @@ void CCNotePad::initToolBar()
 	m_pEncodeActGroup->addAction(ui.actionencode_in_UCS_BE_BOM);
 	m_pEncodeActGroup->addAction(ui.actionencode_in_UCS_2_LE_BOM);
 	m_pEncodeActGroup->addAction(ui.actionBig5);
+	initCyrillicEncodeActions();
 	m_pEncodeActGroup->setExclusive(true);
 
 	m_pLineEndActGroup = new QActionGroup(this);
@@ -5633,6 +5634,12 @@ bool  CCNotePad::saveFile(QString fileName, ScintillaEditView* pEdit, bool isBak
 	{
 		QTextCodec::setCodecForLocale(QTextCodec::codecForName("BIG5-HKSCS"));
 	}
+	else if (dstCode == CODE_ID::CP1251 || dstCode == CODE_ID::CP866 || dstCode == CODE_ID::KOI8_R || dstCode == CODE_ID::ISO8859_5)
+	{
+		//Кириллические однобайтовые кодировки сохраняем в той же кодировке, в которой файл был открыт
+		QTextCodec* cyrCodec = QTextCodec::codecForName(Encode::getQtCodecNameById(dstCode).toLatin1());
+		QTextCodec::setCodecForLocale(cyrCodec != nullptr ? cyrCodec : QTextCodec::codecForName("UTF-8"));
+	}
 	else
 	{
 		//对于其它非识别编码，统一转换为utf8。减去让用户选择的麻烦
@@ -7917,6 +7924,10 @@ void CCNotePad::syncCurDocEncodeToMenu(QWidget* curEdit)
 			break;
 
 		default:
+			if (QAction* act = m_extraEncodeActs.value(srcCode, nullptr))
+			{
+				act->setChecked(true);
+			}
 			break;
 		}
 	}
@@ -9803,6 +9814,35 @@ void CCNotePad::slot_findPrev()
 	else
 	{
 		ui.statusBar->showMessage(tr("what find is null !"), MSG_EXIST_TIME);
+	}
+}
+
+//Кириллические кодировки: «Кодировка → Другие» (открыть файл в этой кодировке)
+//и «Кодировка → Конвертировать в другую» (сменить кодировку документа при сохранении).
+void CCNotePad::initCyrillicEncodeActions()
+{
+	struct Item { CODE_ID id; const char* title; };
+	static const Item items[] = {
+		{ CODE_ID::CP1251,    "Windows-1251 (Cyrillic)" },
+		{ CODE_ID::CP866,     "CP866 (Cyrillic, DOS)" },
+		{ CODE_ID::KOI8_R,    "KOI8-R (Cyrillic)" },
+		{ CODE_ID::ISO8859_5, "ISO-8859-5 (Cyrillic)" },
+	};
+
+	for (const Item& item : items)
+	{
+		const CODE_ID id = item.id;
+
+		QAction* loadAct = new QAction(QString::fromLatin1(item.title), this);
+		loadAct->setCheckable(true);
+		connect(loadAct, &QAction::triggered, this, [this, id]() { reloadTextFileWithCode(id); });
+		ui.menuASNI->addAction(loadAct);
+		m_pEncodeActGroup->addAction(loadAct);
+		m_extraEncodeActs.insert(static_cast<int>(id), loadAct);
+
+		QAction* convAct = new QAction(QString::fromLatin1(item.title), this);
+		connect(convAct, &QAction::triggered, this, [this, id]() { transDocToEncord(id); });
+		ui.menuConvert_to_Other->addAction(convAct);
 	}
 }
 

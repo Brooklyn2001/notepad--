@@ -64,10 +64,15 @@ if(MSVC)
     target_link_libraries(${PROJECT_NAME} PRIVATE StringXml)
 endif()
 
+# Исходники в UTF-8 (в таблице перевода есть русские строки)
+target_compile_options(${PROJECT_NAME} PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
+
 if(WIN32)
+# $<1:...> — генераторное выражение: без него многоконфигурационные генераторы
+# (Visual Studio) добавляют подкаталог конфигурации, и DLL уходит в bin/plugin/Release.
     set_target_properties(${PROJECT_NAME} PROPERTIES
-        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugin")
+        RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/bin/plugin>")
 else()
     set_target_properties(${PROJECT_NAME} PROPERTIES
-        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugin")
+        LIBRARY_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/bin/plugin>")
 endif()

@@ -10,6 +10,7 @@
 *.userosscache
 *.sln.docstates
 build
+.clinerules-*
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
 
@@ -479,5 +480,6 @@ compile_commands.json
 # Файлы LLM
 .mimocode/
 AGENTS.md
+CLAUDE.md
 rules.md
 memory.md

@@ -13,8 +13,8 @@
 #include "jsformatString.h"
 
 
-extern std::function<QsciScintilla* ()> s_getCurEdit;
-extern std::function<bool(int, void*)> s_invokeMainFun;
+extern std::function<QsciScintilla*(QWidget*)> s_getCurEdit;
+extern std::function<bool(QWidget*, int, void*)> s_invokeMainFun;
 
 struct StruOptions g_struOptions;
 
@@ -41,7 +41,7 @@ void InstanceObj::optionsWin()
 void InstanceObj::jsMin(bool isNewFile)
 {
 	
-	QsciScintilla* hCurrScintilla = s_getCurEdit();
+	QsciScintilla* hCurrScintilla = s_getCurEdit(m_pNotepad);
 	if (hCurrScintilla == nullptr)
 	{
 		return;
@@ -92,10 +92,10 @@ void InstanceObj::jsMin(bool isNewFile)
 		if (isNewFile)
 		{
 			// Open a new document
-			s_invokeMainFun(1, nullptr);
+			s_invokeMainFun(m_pNotepad, 1, nullptr);
 
 			// ReGet the current scintilla
-			hCurrScintilla = s_getCurEdit();
+			hCurrScintilla = s_getCurEdit(m_pNotepad);
 		}
 
 		QByteArray newText = result.toUtf8();
@@ -113,7 +113,7 @@ void InstanceObj::jsMin(bool isNewFile)
 		}
 
 		//���ߵ�ǰ�༭���ļ����﷨�ļ���
-		s_invokeMainFun(2, &newIdmLang);
+		s_invokeMainFun(m_pNotepad, 2, &newIdmLang);
 	}
 	catch (runtime_error ex)
 	{
@@ -163,7 +163,7 @@ void makeFormatOption(QsciScintilla* hCurrScintilla, FormatterOption* pFormatter
 
 void InstanceObj::jsFormat()
 {
-	QsciScintilla* hCurrScintilla = s_getCurEdit();
+	QsciScintilla* hCurrScintilla = s_getCurEdit(m_pNotepad);
 
 	if (hCurrScintilla == nullptr)
 	{
@@ -270,7 +270,7 @@ void InstanceObj::jsFormat()
 				newIdmLang = 1;
 			}
 			//���ߵ�ǰ�༭���ļ����﷨�ļ���
-			s_invokeMainFun(2, &newIdmLang);
+			s_invokeMainFun(m_pNotepad, 2, &newIdmLang);
 
 			// line starts from 0, lineFixed starts from 1
 			int lineJSF = line + 1;

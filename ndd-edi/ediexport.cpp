@@ -58,19 +58,21 @@ int NDD_PROC_MAIN(QWidget* pNotepad, const QString &strFileName, std::function<Q
 {
 	InstanceObj* pInstanse = nullptr;
 
+	// Колбэки главного окна сохраняем ДО создания InstanceObj: конструктор уже
+	// обращается к текущему редактору через s_getCurEdit. Раньше присваивание
+	// стояло ниже, вызов пустого std::function бросал std::bad_function_call,
+	// главное окно ловило его в catch(...) — и подменю оставалось пустым.
+	s_getCurEdit = getCurEdit;
+	s_invokeMainFun = pluginCallBack;
+
 	// m_menuType = 1: pProcData->m_rootMenu — корень подменю, где создаём свои пункты.
-	if (pProcData != nullptr)
-	{
-		pInstanse = new InstanceObj(pNotepad, pProcData->m_rootMenu, strFileName);
-		pInstanse->setObjectName("nddplg");
-	}
-	else
+	if (pProcData == nullptr || pProcData->m_rootMenu == nullptr)
 	{
 		return -1;
 	}
 
-	s_getCurEdit = getCurEdit;
-	s_invokeMainFun = pluginCallBack;
+	pInstanse = new InstanceObj(pNotepad, pProcData->m_rootMenu, strFileName);
+	pInstanse->setObjectName("nddplg");
 
 	pInstanse->m_rootMenu->addAction(QObject::tr("Format EDIFACT"), [=]() {
 		pInstanse->formatEdifact();

@@ -16,8 +16,8 @@
 
 XmltoolsOptions xmltoosOptions;
 
-extern std::function<QsciScintilla* ()> s_getCurEdit;
-extern std::function<bool(int, void*)> s_invokeMainFun;
+extern std::function<QsciScintilla*(QWidget*)> s_getCurEdit;
+extern std::function<bool(QWidget*, int, void*)> s_invokeMainFun;
 
 InstanceObj::InstanceObj(QWidget* pNotepad, QMenu* pMenu) :QObject(pNotepad), m_isLoadOpt(false)
 {
@@ -43,7 +43,7 @@ void InstanceObj::init()
 
 void InstanceObj::nddLinearizeXmlFast()
 {
-    QsciScintilla* pEdit = s_getCurEdit();
+    QsciScintilla* pEdit = s_getCurEdit(m_pNotepad);
     if (pEdit == nullptr)
     {
         return;
@@ -70,7 +70,7 @@ void InstanceObj::nddLinearizeXmlFast()
 
 void InstanceObj::nddPrettyPrintXmlIndentOnlyFast()
 {
-    QsciScintilla* pEdit = s_getCurEdit();
+    QsciScintilla* pEdit = s_getCurEdit(m_pNotepad);
     if (pEdit == nullptr)
     {
         return;
@@ -95,7 +95,7 @@ void InstanceObj::nddPrettyPrintXmlIndentOnlyFast()
 
 void InstanceObj::nddPrettyPrintXmlFast()
 {
-    QsciScintilla* pEdit = s_getCurEdit();
+    QsciScintilla* pEdit = s_getCurEdit(m_pNotepad);
     if (pEdit == nullptr)
     {
         return;
@@ -120,7 +120,7 @@ void InstanceObj::nddPrettyPrintXmlFast()
 
 void InstanceObj::nddPrettyPrintXmlAttrFast()
 {
-    QsciScintilla* pEdit = s_getCurEdit();
+    QsciScintilla* pEdit = s_getCurEdit(m_pNotepad);
     if (pEdit == nullptr)
     {
         return;

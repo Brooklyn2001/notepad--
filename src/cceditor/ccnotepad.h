@@ -268,6 +268,8 @@ private slots:
 	void slot_encode_utf16_be();
 	void slot_encode_utf16_le();
 	void slot_encode_big5();
+	//Кириллические кодировки (Windows-1251, CP866, KOI8-R, ISO-8859-5): пункты меню создаются в коде
+	void initCyrillicEncodeActions();
 
 	void slot_lexerActTrig(QAction * action);
 	void slot_compareFile();
@@ -509,6 +511,7 @@ private:
 	QList<QString> m_receneOpenFileList;
 
 	QActionGroup *m_pEncodeActGroup;
+	QMap<int, QAction*> m_extraEncodeActs;//пункты «Кодировка → Другие» для кириллических кодировок, ключ — CODE_ID
 	QActionGroup *m_pLineEndActGroup;
 	QActionGroup *m_pLexerActGroup;
 	QActionGroup *m_pIconSize;

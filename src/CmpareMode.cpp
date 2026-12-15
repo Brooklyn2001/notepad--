@@ -997,6 +997,8 @@ CODE_ID CmpareMode::scanFileRealCode(QString filePath, int scanLineNum)
 	bool isExistUnKownCode = false;
 	bool isExistUtf8 = false;
 
+	//Образец для распознавания кириллических кодировок: строки с байтами >= 0x80, не являющиеся UTF-8
+	QByteArray legacySample;
 
 	while (!file.atEnd()) {
 
@@ -1005,6 +1007,12 @@ CODE_ID CmpareMode::scanFileRealCode(QString filePath, int scanLineNum)
 		QByteArray line = file.readLine();
 
 		lineInfo.lineNums = lineNums;
+
+		if (legacySample.size() < 65536 && !Encode::CheckTextIsAllAscii((const uchar*)line.constData(), line.size())
+			&& Encode::isInvalidUtf8(line))
+		{
+			legacySample.append(line);
+		}
 
 		/* 这种方式读取文件会包含后面的行尾 */
 		//int length = line.length();
@@ -1044,9 +1052,8 @@ CODE_ID CmpareMode::scanFileRealCode(QString filePath, int scanLineNum)
 			else if (CODE_ID::UNKOWN == lineInfo.code)
 			{
 				isExistUnKownCode = true;
-				//20220127一旦发现错误编码，或者说不能识别的编码，则直接跳出。
-				//因为肯定是不能识别的编码ASNI
-				break;
+				//20220127 раньше здесь был break: непонятная кодировка => дальше не смотрим.
+				//Теперь продолжаем до scanLineNum, чтобы набрать образец для распознавания кириллицы.
 			}
 
 		}
@@ -1063,6 +1070,18 @@ CODE_ID CmpareMode::scanFileRealCode(QString filePath, int scanLineNum)
 	}
 
 	file.close();
+
+	//Есть строки, которые не UTF-8 и не GBK (или первая строка так определилась): возможно, это
+	//Windows-1251 / CP866 / KOI8-R / ISO-8859-5. Если все строки с 8-битными символами корректно
+	//читаются как GBK, остаётся прежнее поведение (GBK).
+	if ((isExistUnKownCode || code == CODE_ID::ANSI) && !legacySample.isEmpty())
+	{
+		const CODE_ID cyr = Encode::guessCyrillicCode(legacySample);
+		if (cyr != CODE_ID::UNKOWN)
+		{
+			return cyr;
+		}
+	}
 
 	return judgeFinalTextCode(code, isExistUnKownCode, isExistGbk, isExistUtf8);
 

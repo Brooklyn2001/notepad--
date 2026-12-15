@@ -70,6 +70,18 @@ CODE_ID Encode::getCodeByName(QString name)
 	{
 		id = CODE_ID::TIS_620;
 	}
+	else if (name == "Windows-1251")
+	{
+		id = CODE_ID::CP1251;
+	}
+	else if (name == "CP866")
+	{
+		id = CODE_ID::CP866;
+	}
+	else if (name == "ISO-8859-5")
+	{
+		id = CODE_ID::ISO8859_5;
+	}
 	else
 	{
 		id = CODE_ID::UNKOWN;
@@ -156,6 +168,15 @@ QString Encode::getCodeNameById(CODE_ID id)
 		break;
 	case BIG5:
 		ret = "BIG5-HKSCS";
+		break;
+	case CP1251:
+		ret = "Windows-1251";
+		break;
+	case CP866:
+		ret = "CP866";
+		break;
+	case ISO8859_5:
+		ret = "ISO-8859-5";
 		break;
 	default:
 		ret = "unknown";
@@ -295,6 +316,15 @@ QString Encode::getQtCodecNameById(CODE_ID id)
 	case BIG5:
 		ret = "Big5-HKSCS";
 		break;
+	case CP1251:
+		ret = "windows-1251";
+		break;
+	case CP866:
+		ret = "IBM866";
+		break;
+	case ISO8859_5:
+		ret = "ISO-8859-5";
+		break;
 	default:
 		ret = "unknown";
 		break;
@@ -402,4 +432,111 @@ bool Encode::CheckTextIsAllAscii(const uchar* pText, int length)
 		}
 	}
 	return true;
+}
+
+bool Encode::isInvalidUtf8(const QByteArray& text)
+{
+	QTextCodec::ConverterState state;
+	QTextCodec *codec = QTextCodec::codecForName("UTF-8");
+	codec->toUnicode(text.constData(), text.size(), &state);
+	return state.invalidChars > 0;
+}
+
+/* Определение кириллической кодировки по образцу (строки файла, которые не являются ни UTF-8, ни GBK).
+*Для каждой кандидатной кодировки считаем, какая доля байтов >= 0x80 превращается в буквы кириллицы,
+*и сколько из них строчные: в настоящем русском тексте строчных букв заметно больше, чем прописных,
+*а при неверной кодировке регистр «переворачивается» или буквы превращаются в псевдографику.
+*Дополнительно требуем, чтобы байты >= 0x80 шли словами (по 3+ подряд). Иначе текст с редкими
+*акцентами (Latin-1: é, ü) принимался бы за кириллицу.
+*Известное ограничение: образец, целиком набранный ПРОПИСНЫМИ буквами в Windows-1251,
+*по частотам неотличим от строчного KOI8-R.
+*/
+CODE_ID Encode::guessCyrillicCode(const QByteArray& sample)
+{
+	int hist[256] = { 0 };
+	int high = 0;
+	int inWordHigh = 0; //байты >= 0x80 в сериях из 3 и более подряд
+	int run = 0;
+
+	for (int i = 0; i <= sample.size(); ++i)
+	{
+		const uchar c = (i < sample.size()) ? static_cast<uchar>(sample.at(i)) : 0;
+		if (c >= 0x80)
+		{
+			++hist[c];
+			++high;
+			++run;
+		}
+		else
+		{
+			if (run >= 3)
+			{
+				inWordHigh += run;
+			}
+			run = 0;
+		}
+	}
+
+	if (high == 0 || double(inWordHigh) / high < 0.6)
+	{
+		return CODE_ID::UNKOWN;
+	}
+
+	struct Cand { CODE_ID id; const char* name; double prior; };
+	static const Cand cands[] = {
+		{ CODE_ID::CP1251,    "windows-1251", 1.0 }, //самая частая на Windows
+		{ CODE_ID::CP866,     "IBM866",       0.9 },
+		{ CODE_ID::KOI8_R,    "KOI8-R",       0.9 },
+		{ CODE_ID::ISO8859_5, "ISO-8859-5",   0.9 },
+	};
+
+	CODE_ID best = CODE_ID::UNKOWN;
+	double bestScore = 0;
+
+	for (const Cand& cand : cands)
+	{
+		QTextCodec *codec = QTextCodec::codecForName(cand.name);
+		if (codec == nullptr)
+		{
+			continue;
+		}
+
+		int lower = 0, upper = 0;
+		for (int b = 0x80; b < 256; ++b)
+		{
+			if (hist[b] == 0)
+			{
+				continue;
+			}
+			const QString s = codec->toUnicode(QByteArray(1, static_cast<char>(b)));
+			if (s.size() != 1)
+			{
+				continue;
+			}
+			const ushort u = s.at(0).unicode();
+			if ((u >= 0x0430 && u <= 0x044F) || u == 0x0451)
+			{
+				lower += hist[b];
+			}
+			else if ((u >= 0x0410 && u <= 0x042F) || u == 0x0401)
+			{
+				upper += hist[b];
+			}
+		}
+
+		const double cyr = double(lower + upper) / high;
+		if (cyr < 0.85)
+		{
+			continue;
+		}
+		const double lowerRatio = (lower + 1.0) / (lower + upper + 2.0);
+		const double score = cyr * lowerRatio * cand.prior;
+		if (score > bestScore)
+		{
+			bestScore = score;
+			best = cand.id;
+		}
+	}
+
+	return bestScore >= 0.5 ? best : CODE_ID::UNKOWN;
 }

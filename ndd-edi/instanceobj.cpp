@@ -9,6 +9,8 @@
 #include <QMainWindow>
 #include <QDockWidget>
 #include <QMessageBox>
+#include <QApplication>
+#include <QByteArray>
 #include <functional>
 
 #include <qsciscintilla.h>
@@ -25,7 +27,11 @@ InstanceObj::InstanceObj(QWidget *pNotepad, QWidget *menuParent, const QString &
     // Справочник EDI — рядом с DLL плагина (как в оригинале рядом с NppEdiAnalyzer.db).
     m_dbPath = QFileInfo(pluginFilePath).absolutePath() + QDir::separator() + QStringLiteral("NppEdiAnalyzer.db");
 
-    trackCurrentEditor(); // подключаем двойной клик к текущему редактору
+    // Редакторы создаются и переключаются главным окном без уведомления плагина,
+    // поэтому ловим смену фокуса: любой редактор, получивший фокус (в т.ч. от
+    // первого щелчка перед двойным кликом), подключается к обработчику.
+    connect(qApp, &QApplication::focusChanged, this, &InstanceObj::onFocusChanged);
+    trackEditor(curEdit()); // редактор, активный на момент загрузки плагина
 }
 
 InstanceObj::~InstanceObj()
@@ -34,32 +40,94 @@ InstanceObj::~InstanceObj()
 
 QsciScintilla* InstanceObj::curEdit() const
 {
-    if (!m_pNotepad)
+    if (!m_pNotepad || !s_getCurEdit)
         return nullptr;
     return s_getCurEdit(m_pNotepad);
 }
 
-// Локальная замена всех вхождений str->to по всему документу (Util.ReplaceAll).
-static void replaceAll(QsciScintilla *edit, const QString &from, const QString &to)
+using Sci = QsciScintillaBase;
+
+static long sci(QsciScintilla *edit, unsigned int msg, unsigned long wParam = 0, long lParam = 0)
 {
-    if (!edit || from.isEmpty())
-        return;
-    bool ok = edit->findFirst(from, false, false, false, true, true);
-    while (ok)
+    return edit->SendScintilla(msg, wParam, lParam);
+}
+
+// Перевод строки по EOL-режиму документа (а не всегда "\r\n").
+static QByteArray eolBytes(QsciScintilla *edit)
+{
+    switch (edit->eolMode())
     {
-        edit->replace(to);
-        ok = edit->findNext();
+    case QsciScintilla::EolUnix: return QByteArrayLiteral("\n");
+    case QsciScintilla::EolMac:  return QByteArrayLiteral("\r");
+    default:                     return QByteArrayLiteral("\r\n");
     }
 }
 
+// Позиция следующего терминатора сегмента EDIFACT "'" начиная с pos, либо -1.
+// Апостроф, перед которым нечётное число '?', экранирован (release character)
+// и терминатором не является: "?'" — символ, "??'" — терминатор.
+// Работаем с байтами буфера Scintilla: "'", "?", CR, LF — ASCII, поэтому
+// поиск корректен и для UTF-8, и для однобайтовых кодировок.
+static long findTerminator(QsciScintilla *edit, long pos)
+{
+    const long len = sci(edit, Sci::SCI_GETLENGTH);
+    while (pos < len)
+    {
+        sci(edit, Sci::SCI_SETSEARCHFLAGS, 0);
+        sci(edit, Sci::SCI_SETTARGETSTART, pos);
+        sci(edit, Sci::SCI_SETTARGETEND, len);
+        const long found = edit->SendScintilla(Sci::SCI_SEARCHINTARGET, uintptr_t(1), "'");
+        if (found < 0)
+            return -1;
+
+        int releaseChars = 0;
+        for (long i = found - 1; i >= 0 && sci(edit, Sci::SCI_GETCHARAT, i) == '?'; --i)
+            ++releaseChars;
+        if (releaseChars % 2 == 0)
+            return found;
+        pos = found + 1;
+    }
+    return -1;
+}
+
+// Длина перевода строки в позиции pos (2 для CRLF, 1 для LF/CR, 0 если его нет).
+static int eolLengthAt(QsciScintilla *edit, long pos)
+{
+    const long len = sci(edit, Sci::SCI_GETLENGTH);
+    if (pos >= len)
+        return 0;
+    const int ch = sci(edit, Sci::SCI_GETCHARAT, pos);
+    if (ch == '\n')
+        return 1;
+    if (ch == '\r')
+        return (pos + 1 < len && sci(edit, Sci::SCI_GETCHARAT, pos + 1) == '\n') ? 2 : 1;
+    return 0;
+}
+
+// Раньше здесь был цикл findFirst(..., wrap=true) + replace("'" -> "'\r\n"):
+// вставленный текст снова содержал "'", поиск уходил на начало документа и
+// цикл не заканчивался никогда. Теперь один проход вперёд по документу:
+// позиция только растёт, после каждой вставки шагаем за неё.
 void InstanceObj::formatEdifact()
 {
-    // Как в оригинале: разбить EDIFACT-сегменты, добавляя перевод строки после терминатора "'".
     QsciScintilla *edit = curEdit();
     if (!edit)
         return;
+
+    const QByteArray eol = eolBytes(edit);
     edit->beginUndoAction();
-    replaceAll(edit, QStringLiteral("'"), QStringLiteral("'\r\n"));
+    long pos = 0;
+    while ((pos = findTerminator(edit, pos)) >= 0)
+    {
+        long next = pos + 1;
+        // Уже есть перевод строки (повторное форматирование) или конец документа — не трогаем.
+        if (eolLengthAt(edit, next) == 0 && next < sci(edit, Sci::SCI_GETLENGTH))
+        {
+            edit->SendScintilla(Sci::SCI_INSERTTEXT, uintptr_t(next), eol.constData());
+            next += eol.size();
+        }
+        pos = next;
+    }
     edit->endUndoAction();
 }
 
@@ -68,9 +136,17 @@ void InstanceObj::unFormatEdifact()
     QsciScintilla *edit = curEdit();
     if (!edit)
         return;
+
     edit->beginUndoAction();
-    replaceAll(edit, QStringLiteral("'\r\n"), QStringLiteral("'"));
-    replaceAll(edit, QStringLiteral("'\n"), QStringLiteral("'"));
+    long pos = 0;
+    while ((pos = findTerminator(edit, pos)) >= 0)
+    {
+        const long next = pos + 1;
+        const int eolLen = eolLengthAt(edit, next);
+        if (eolLen > 0)
+            sci(edit, Sci::SCI_DELETERANGE, next, eolLen);
+        pos = next;
+    }
     edit->endUndoAction();
 }
 
@@ -91,7 +167,11 @@ static EdiSegment segmentPlaceholder(const QString &segStr)
 
 void InstanceObj::analyzeLine(int line)
 {
-    QsciScintilla *edit = curEdit();
+    analyzeLine(curEdit(), line);
+}
+
+void InstanceObj::analyzeLine(QsciScintilla *edit, int line)
+{
     if (!edit)
         return;
 
@@ -118,17 +198,39 @@ void InstanceObj::analyzeLine(int line)
         m_panel->showSegment(seg);
 }
 
-void InstanceObj::trackCurrentEditor()
+void InstanceObj::trackEditor(QsciScintilla *edit)
 {
-    QsciScintilla *edit = curEdit();
     if (!edit)
         return;
     // Низкоуровневый сигнал Scintilla: срабатывает на двойной клик.
-    // Подключаемся один раз на экземпляр (Qt::UniqueConnection).
-    QObject::connect(edit, &QsciScintillaBase::SCN_DOUBLECLICK, this,
-                     [this](int /*position*/, int line, int /*modifiers*/) {
-                         analyzeLine(line);
-                     }, Qt::UniqueConnection);
+    // UniqueConnection работает только со слотом-методом (с лямбдой Qt его
+    // игнорирует), поэтому повторные вызовы не создают дублей подключения.
+    connect(edit, &QsciScintillaBase::SCN_DOUBLECLICK,
+            this, &InstanceObj::onEditorDoubleClick, Qt::UniqueConnection);
+}
+
+void InstanceObj::onFocusChanged(QWidget * /*old*/, QWidget *now)
+{
+    // Фокус может оказаться на дочернем виджете редактора — поднимаемся к нему.
+    // inherits() сравнивает имена классов, поэтому не зависит от того, в каком
+    // модуле (exe или DLL плагина) лежит метаобъект QScintilla.
+    for (QWidget *w = now; w; w = w->parentWidget())
+    {
+        if (w->inherits("QsciScintilla"))
+        {
+            trackEditor(static_cast<QsciScintilla*>(w));
+            return;
+        }
+    }
+}
+
+void InstanceObj::onEditorDoubleClick(int /*position*/, int line, int /*modifiers*/)
+{
+    // Анализируем, только когда открыта панель Structure View: иначе двойной
+    // клик (обычное выделение слова) в любом файле дёргал бы базу впустую.
+    if (!m_dock || !m_dock->isVisible())
+        return;
+    analyzeLine(static_cast<QsciScintilla*>(sender()), line);
 }
 
 void InstanceObj::showStructureView()
