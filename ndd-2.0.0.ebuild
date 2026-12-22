@@ -3,41 +3,49 @@
 
 EAPI=8
 
-inherit cmake desktop git-r3
+inherit cmake git-r3
 
 DESCRIPTION="Cross-platform text editor written in C++ (Notepad++ alternative)"
 HOMEPAGE="https://github.com/Brooklyn2001/notepad--"
 EGIT_REPO_URI="https://github.com/Brooklyn2001/notepad--"
-# Если основная ветка называется не по умолчанию (например, master или qt6), раскомментируйте:
-# EGIT_BRANCH="master"
+EGIT_BRANCH="master"
+# Фиксируем релиз: тег v2.0.0 указывает на коммит с Qt6-портом (3d68daf)
+EGIT_COMMIT="v2.0.0"
 
 LICENSE="GPL-3+"
 SLOT="0"
+KEYWORDS="~amd64"
 
+# PrintSupport входит в qtbase (отдельного USE-флага нет);
+# sql+sqlite — драйвер QSQLITE для плагина ndd-edi;
+# qt5compat — QTextCodec и т.п. (Core5Compat), обязателен для сборки.
 RDEPEND="
-	dev-qt/qtbase:6[concurrent,gui,network,widgets]
+	dev-qt/qtbase:6[X,concurrent,gui,network,sql,sqlite,widgets,xml]
+	dev-qt/qt5compat:6
 "
 DEPEND="${RDEPEND}"
 BDEPEND="
 	dev-qt/qttools:6[linguist]
 "
 
+src_configure() {
+	local mycmakeargs=(
+		-DQT_VERSION_MAJOR=6
+		-DPLUGIN_EN=OFF
+	)
+	cmake_src_configure
+}
+
 src_install() {
+	# Ставит бинарник в /usr/bin, desktop-файл, иконки и metainfo
+	# (install(DIRECTORY src/linux/usr ...) в CMakeLists).
 	cmake_src_install
 
-	local desktop_file
-	for desktop_file in "${S}"/*.desktop "${S}"/src/*.desktop; do
-		if [[ -f "${desktop_file}" ]]; then
-			domenu "${desktop_file}"
-			break
-		fi
-	done
+	# Плагины cmake-install не ставит, а приложение ищет их в <appDir>/plugin,
+	# где appDir = /usr/bin. Копируем .so вручную.
+	exeinto /usr/bin/plugin
+	doexe "${BUILD_DIR}"/bin/plugin/*.so
 
-	local icon_file
-	for icon_file in "${S}"/png/ndd.png "${S}"/png/notepad--.png "${S}"/src/Resources/img/ndd.png; do
-		if [[ -f "${icon_file}" ]]; then
-			newicon -s 256 "${icon_file}" "${PN}.png"
-			break
-		fi
-	done
+	# ndd-edi: справочник NppEdiAnalyzer.db в репозитории не хранится —
+	# пользователь кладёт его сам рядом с плагином (/usr/bin/plugin).
 }
