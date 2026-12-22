@@ -15,17 +15,24 @@ upstream `cxasm/notepad--`.
 проектом. Он получил: русскую локализацию (локализация UI + QScintilla), CMake-систему
 сборки и плагины.
 
-## Важные факты о двух репозиториях
+## Рабочие копии репозитория
 
-- `C:\LLM\notepad--` — **активный** проект (ветка `master`). Сюда переносится всё новое.
+- `C:\LLM\notepad--` (Windows) и `/home/brooklyn/src/ndd` (Linux, Gentoo) — **активный**
+  проект (ветка `master`), один и тот же репозиторий на разных машинах.
 - `C:\src\notepad--` — старый проект (ветка `main`), домашняя площадка оригинальной
   русской локализации. Используется как источник при миграции, но сам не правится.
 
-## Сборка (CMake, Qt5)
+## Сборка (CMake, Qt5/Qt6)
 
-CMake-система перенесена из старого репозитория и собирается **под Qt5** (правок кода
-под Qt6 пока нет — переход на Qt6 отложен до обновления QScintilla на версию с
-поддержкой Qt6).
+Единая точка выбора Qt — `cmake/QtVersionSetup.cmake`. **Qt6 — версия по умолчанию**
+(`QT_VERSION_MAJOR=6`), Qt5 — опция (`-DQT_VERSION_MAJOR=5`). Код адаптирован под обе
+версии: Qt6-несовместимые места закрыты guard'ами `QT_VERSION` / `QT_VERSION_CHECK`,
+остальное использует API, доступные и в Qt 5.15. Порт под Qt6 выполнен и проверен
+**22.12.2026** на Linux (Gentoo, Qt 6.11.3, GCC 16, CMake 4.3.5): приложение, qscint
+и все плагины собираются, приложение запускается, плагины загружаются.
+
+Пресеты (`CMakePresets.json`): `windows-x64` (Qt5), `windows-x64-qt6`,
+`linux-x64` (Qt5), `linux-x64-qt6`. Qt6-пресеты пишут в каталог `build-qt6`.
 
 ```powershell
 # Windows x64 (MSVC 2022 + Qt 5.15.14); пресет задаёт CMAKE_PREFIX_PATH
@@ -35,13 +42,28 @@ cmake --build --preset windows-x64
 cmake --build build --config Release --target NotePad--
 ```
 
-- QScintilla собирается **из исходников** (`add_subdirectory(src/qscint)`), таргет `qscint`
-  → `qmyedit_qt5.lib` (статическая библиотека).
-- Плагины собираются как DLL в `build/bin/plugin/`:
-  `helloworld`, `ndd-jstool`, `ndd-xmltool`, `ndd-compareplus`, `ndd-edi`.
-- Главный исполняемый файл: `build/Release/NotePad--.exe`.
+```bash
+# Linux x64 (Qt6 + Ninja) — проверено реальной сборкой
+cmake --preset linux-x64-qt6
+cmake --build --preset linux-x64-qt6
+```
 
-Проверено реальной сборкой: `NotePad--.exe` + `qmyedit_qt5.lib` + все плагины DLL — собираются без ошибок.
+- QScintilla собирается **из исходников** (`add_subdirectory(src/qscint)`), таргет `qscint`
+  → `qmyedit_qt5.lib` / `libqmyedit_qt6.a` (статическая библиотека; PIC включён —
+  она линкуется в плагины-.so/DLL).
+- Вендоренная QScintilla **2.13.1** официально Qt6 не поддерживает, но в этом форке
+  собирается под Qt6: локальные правки + `Qt6::Core5Compat` (QTextCodec и т.п.).
+  Обновление вендоренной QScintilla до 2.14+ возможно, но больше не блокирует Qt6.
+- Плагины собираются в `build/bin/plugin/` (Windows, DLL) / `build-qt6/bin/plugin/`
+  (Linux, .so): `ndd-jstool`, `ndd-xmltool`, `ndd-compareplus`, `ndd-edi`.
+  `helloworld` — пример, по умолчанию **не собирается** (закомментирован в CMakeLists).
+- Главный исполняемый файл: `build/Release/NotePad--.exe` (Windows) /
+  `build-qt6/NotePad--` (Linux).
+- Приложение ищет плагины в `<appDir>/plugin`. При локальном запуске из каталога
+  сборки нужен симлинк `build-qt6/plugin → bin/plugin` (уже создан).
+- Модули Qt6: Core Gui Widgets Concurrent Network PrintSupport Xml Sql
+  **Core5Compat** LinguistTools. Qt5: те же без Core5Compat, плюс **XmlPatterns**.
+- На Linux-машине Qt5 **не установлен** — Qt5-регрессия проверяется только на Windows.
 
 ### Важная закладка при сборке CMake
 
@@ -52,8 +74,10 @@ member not allowed`. Не включайте его обратно без при
 
 ### lrelease
 
-`lrelease` не в PATH. Доступен, например:
-`C:\dev\QT\Qt5.15.14-Windows-x86_64-VS2022-17.10.3\bin\lrelease.exe`.
+- Windows: `lrelease` не в PATH. Доступен, например:
+  `C:\dev\QT\Qt5.15.14-Windows-x86_64-VS2022-17.10.3\bin\lrelease.exe`.
+- Linux: находится автоматически через таргет `Qt6::lrelease` (пакет qttools).
+- Корневой CMakeLists сам генерирует `.qm` из `src/*.ts` при сборке.
 
 ## Структура исходников (`src/`)
 
@@ -64,7 +88,7 @@ member not allowed`. Не включайте его обратно без при
 - `Resources/`, `themes/`, `qss/` — иконки, темы оформления.
 - Корень `ndd-jstool/`, `ndd-xmltool/`, `ndd-compareplus/`, `ndd-edi/` — перенесённые плагины (DLL).
 
-Крупные монолиты: `cceditor/ccnotepad.cpp` (~8.5K строк), `scintillaeditview.cpp` (~124 KB).
+Крупные монолиты: `cceditor/ccnotepad.cpp` (~10K строк), `scintillaeditview.cpp` (~124 KB).
 
 ## Русская локализация
 
@@ -94,9 +118,9 @@ member not allowed`. Не включайте его обратно без при
 - Меню (подменю, `m_menuType=1`): **Format EDIFACT**, **Un-Format EDIFACT**, **Structure View**.
 - Справочник EDI — SQLite-база `NppEdiAnalyzer.db`, ищется **рядом с DLL плагина**
   (путь формируется из имени DLL). Пример базы: `C:\Program Files\Notepad++\plugins\NppEdiAnalyzer\NppEdiAnalyzer.db`.
-- SQLite через встроенный Qt-драйвер **`QSQLITE`** (`Qt5::Sql`) — внешняя
-  `System.Data.SQLite.dll` **не нужна** и для Linux в том числе (обычно пакет
-  `libqt5sql5-sqlite`). Это и есть кроссплатформенный путь.
+- SQLite через встроенный Qt-драйвер **`QSQLITE`** (`Qt5::Sql` / `Qt6::Sql`) — внешняя
+  `System.Data.SQLite.dll` **не нужна** и для Linux в том числе (Qt5: пакет
+  `libqt5sql5-sqlite`; Qt6: драйвер входит в qtbase). Это и есть кроссплатформенный путь.
 - Двойной клик по строке сегмента анализирует её (сигнал `QsciScintillaBase::SCN_DOUBLECLICK`).
 - Структура панели Structure View: таблица **Value / Element / Component** + чекбокс
   «Show empty values».
@@ -133,8 +157,18 @@ NDD_PROC_MAIN(QWidget*, const QString&,
 - Правки вносите точечно (патчем), **не перезаписывая** целые файлы из старого
   репозитория вслепую: `ccnotepad.cpp` в новом и старом проекте расходятся
   (новый новее и длиннее).
+- **Сохраняйте форматирование файлов**: большинство исходников `src/` — CRLF + табы
+  (часть с UTF-8 BOM). Не меняйте переносы строк/отступы при правках.
+- **Двойная совместимость Qt5/Qt6**: Qt6-only API — только под guard'ом
+  `#if QT_VERSION >= QT_VERSION_CHECK(6,0,0)` (или наоборот); по умолчанию
+  используйте API, доступные в Qt 5.15. Примеры уже в коде: `setIniCodec` под
+  guard'ом, `QRegularExpression` вместо `QRegExp`.
 - После изменений в переводах — регенерируйте `.qm` (lrelease) и при необходимости
   регистрируйте в `src/RealCompare.qrc`.
+- Соединения сигнал/слот в `.ui`: слоты главного окна должны быть объявлены в
+  секции `<slots>` файла `ccnotepad.ui` — иначе Qt6 uic генерирует PMF-соединение
+  через `QMainWindow`, которое не компилируется. Имя класса `.ui` — `CCNotePad`
+  (от него зависят `Ui::CCNotePad` в коде и контекст переводов `.ts`).
 
 ## Git / контроль версий
 

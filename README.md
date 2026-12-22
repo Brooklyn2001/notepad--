@@ -20,7 +20,22 @@ Creating a free text editor requires support from users like you. If you'd like 
 
 ## Compilation
 
-**CMake Toolchain Compilation Instructions:**
+**Qt6 (default in this fork):** the fork supports both Qt5 and Qt6; Qt6 is the
+default (`cmake/QtVersionSetup.cmake`, override with `-DQT_VERSION_MAJOR=5`).
+Required Qt6 modules: Core, Gui, Widgets, Concurrent, Network, PrintSupport,
+Xml, Sql, Core5Compat, LinguistTools. Use the CMake presets:
+
+```bash
+# Linux (Qt6 + Ninja)
+cmake --preset linux-x64-qt6
+cmake --build --preset linux-x64-qt6
+# Windows (MSVC 2022 + Qt6): windows-x64-qt6
+```
+
+The vendored QScintilla 2.13.1 is patched in this fork to build with Qt6
+(via Qt6::Core5Compat). The Qt5 instructions below remain valid.
+
+**CMake Toolchain Compilation Instructions (Qt5):**
 
 - Ubuntu/Debian
 

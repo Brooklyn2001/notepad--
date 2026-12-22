@@ -1,5 +1,19 @@
 # Журнал изменений Ndd
 
+## Ndd V2.0.0 — дополнение 22.12.2026 (порт под Qt6)
+
+### Функции:
+1. Завершён порт под Qt6: полная сборка и запуск под Qt 6.11 (Linux) — приложение, QScintilla и все плагины (ndd-jstool, ndd-xmltool, ndd-compareplus, ndd-edi); Qt6 — версия по умолчанию, Qt5 сохранён как опция
+2. Места с `QRegExp` переведены на `QRegularExpression` (совместимо с Qt5 и Qt6)
+3. Статическая QScintilla собирается с PIC и линкуется в плагины-.so под Linux
+
+### Исправления:
+1. `ccnotepad.ui`: возвращено имя класса `CCNotePad` (чинит `Ui::CCNotePad` и контекст русской локализации); слот `slot_changeRussian()` объявлен в секции `<slots>` (чинит генерацию соединений Qt6 uic)
+2. Устранены Qt6-несовместимости: `QSettings::setIniCodec` под version-guard'ами, `QVariant::operator>=` → `.toInt()`, `QLayout::setMargin` → `setContentsMargins`, неявные преобразования `QChar` из int/wchar_t, `QVariant` из `char*`
+3. Добавлены недостающие include (`<cstring>`, `<cstdint>`, `<QFile>`, `<QTextCodec>`) для сборки с GCC 16 / Qt6
+
+---
+
 ## Ndd V2.0.0 — выпуск 18.11.2026
 
 ### Функции:

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>ccnotepad</class>
+ <class>CCNotePad</class>
  <widget class="QMainWindow" name="CCNotePad">
   <property name="geometry">
    <rect>
@@ -3574,6 +3574,7 @@
   <slot>slot_toMistyRose()</slot>
   <slot>slot_changeEnglish()</slot>
   <slot>slot_changeChinese()</slot>
+  <slot>slot_changeRussian()</slot>
 
   <slot>slot_langFormat()</slot>
   <slot>slot_reOpenTextMode()</slot>

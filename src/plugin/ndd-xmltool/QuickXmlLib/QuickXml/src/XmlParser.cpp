@@ -1,5 +1,7 @@
 #include "XmlParser.h"
 
+#include <cstring>
+
 namespace QuickXml {
 	XmlParser::XmlParser(const char* data, size_t length) {
 		this->srcText = data;

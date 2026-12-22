@@ -22,7 +22,7 @@ Linux и macOS.
 > **Примечание.** Данный репозиторий (`Brooklyn2001/notepad--`) — **новый форк**
 > активного рабочего проекта. От upstream он отличается:
 > - полной **русской локализацией** (UI + QScintilla);
-> - **CMake-системой сборки** (Qt5);
+> - **CMake-системой сборки** (Qt5 и Qt6, по умолчанию Qt6);
 > - набором плагинов, включая **ndd-edi** (EDI-анализатор EDIFACT/X12).
 >
 > Исходный upstream: [https://github.com/cxasm/notepad--](https://github.com/cxasm/notepad--)
@@ -33,9 +33,10 @@ Linux и macOS.
 - **Русская локализация** интерфейса и редактора QScintilla
   (`realcompare_ru.qm`, `qscintilla_ru.qm`); переключение языка —
   авто / Chinese / English / Russian.
-- **CMake-сборка под Qt5** (MSVC 2022 + Qt 5.15.14 на Windows).
-- **Плагины** (DLL, каталог `build/bin/plugin/`):
-  - `helloworld` — пример плагина;
+- **CMake-сборка под Qt5 и Qt6** (Qt6 по умолчанию; MSVC 2022 + Qt 5.15.14 / Qt6
+  на Windows, Ninja + Qt6 на Linux).
+- **Плагины** (Windows: DLL в `build/bin/plugin/`; Linux: .so в `build-qt6/bin/plugin/`):
+  - `helloworld` — пример плагина (по умолчанию не собирается);
   - `ndd-jstool` — инструменты для JavaScript;
   - `ndd-xmltool` — инструменты для XML;
   - `ndd-compareplus` — сравнение файлов;
@@ -44,8 +45,9 @@ Linux и macOS.
 	
 ## Плагины
 
-Плагины — это DLL на **нативном C++/Qt**, которые Notepad-- сканирует в каталоге
-`<appDir>/plugin` (при сборке — `build/bin/plugin/`). Загружаются через ABI
+Плагины — это DLL (Windows) / .so (Linux) на **нативном C++/Qt**, которые Notepad--
+сканирует в каталоге `<appDir>/plugin` (при сборке — `build/bin/plugin/` или
+`build-qt6/bin/plugin/`). Загружаются через ABI
 `NDD_PROC_MAIN` (`src/include/pluginGl.h`). Метаданные (автор, описание, пункты меню)
 задаются в `NDD_PROC_IDENTIFY`/`NDD_PROC_DATA`; `m_menuType`: `0` — один пункт меню,
 `1` — подменю.
@@ -74,11 +76,16 @@ Linux и macOS.
 **нативном C++/Qt** (NDD загружает только C++/Qt DLL через `pluginGl.h`).
 Анализирует EDI-стандарты **EDIFACT / X12**.
 
-## Сборка (CMake, Qt5)
+## Сборка (CMake, Qt5/Qt6)
 
 QScintilla собирается **из исходников** (`add_subdirectory(src/qscint)`) как
-статическая библиотека `qmyedit_qt5.lib`. Переход на Qt6 отложен до обновления
-QScintilla на версию с поддержкой Qt6.
+статическая библиотека (`qmyedit_qt5.lib` / `libqmyedit_qt6.a`). Вендоренная
+QScintilla 2.13.1 адаптирована в этом форке для сборки под Qt6 (используется
+`Qt6::Core5Compat`); обновление до QScintilla 2.14+ возможно, но не требуется.
+
+Выбор версии Qt — `cmake/QtVersionSetup.cmake`, **Qt6 по умолчанию**
+(`-DQT_VERSION_MAJOR=5` для Qt5). Пресеты: `windows-x64` (Qt5), `windows-x64-qt6`,
+`linux-x64` (Qt5), `linux-x64-qt6`.
 
 ```powershell
 # Windows x64 (MSVC 2022 + Qt 5.15.14); пресет задаёт CMAKE_PREFIX_PATH
@@ -86,3 +93,15 @@ cmake --preset windows-x64
 cmake --build --preset windows-x64
 # или напрямую:
 cmake --build build --config Release --target NotePad--
+```
+
+```bash
+# Linux x64 (Qt6 + Ninja); проверено на Gentoo (Qt 6.11.3, GCC 16)
+cmake --preset linux-x64-qt6
+cmake --build --preset linux-x64-qt6
+# бинарник: build-qt6/NotePad--, плагины: build-qt6/bin/plugin/*.so
+```
+
+Для Qt6 нужны модули: Core, Gui, Widgets, Concurrent, Network, PrintSupport,
+Xml, Sql, **Core5Compat**, LinguistTools. Для Qt5 — те же без Core5Compat,
+плюс XmlPatterns.

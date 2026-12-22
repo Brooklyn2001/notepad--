@@ -90,7 +90,9 @@ bool Setting::readSet(bool staticLoad)
 		if (s_setting == nullptr)
 		{
 			s_setting = new QSettings(fileName, QSettings::IniFormat);
+			#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
 			s_setting->setIniCodec("UTF-8");
+			#endif
 		}
 		updateOptions();
 	}
@@ -133,7 +135,9 @@ void Setting::on_save()
 		QString fileName = qs.fileName();
 
 		s_setting = new QSettings(fileName, QSettings::IniFormat);
+		#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
 		s_setting->setIniCodec("UTF-8");
+		#endif
 	}
 
 

@@ -5,6 +5,7 @@
 #include <stack>
 #include <vector>
 #include <functional>
+#include <cstring>
 
 
 namespace SimpleXml {

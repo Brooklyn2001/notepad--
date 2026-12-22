@@ -10,6 +10,7 @@
 #include <functional>
 #include <QDataStream>
 #include <QtConcurrent>
+#include <QRegularExpression>
 
 
 CmpareMode::CmpareMode()
@@ -280,7 +281,7 @@ quint32 CmpareMode::readLineFromFileWithUnicodeLe(uchar* m_fileFpr, const int fi
 		else if (mode == 2)
 		{
 			QString temp = lineInfo.unicodeStr;
-			md4.addData(temp.replace(QRegExp("\\s"), QString("")).toUtf8());
+			md4.addData(temp.replace(QRegularExpression(QStringLiteral("\\s")), QString("")).toUtf8());
 		}
 	};
 
@@ -528,7 +529,7 @@ CODE_ID CmpareMode::readLineFromFile(uchar* m_fileFpr, const int fileLength, con
 		else if (mode == 2)
 		{
 			QString temp = lineInfo.unicodeStr;
-			md4.addData(temp.replace(QRegExp("\\s"), QString("")).toUtf8());
+			md4.addData(temp.replace(QRegularExpression(QStringLiteral("\\s")), QString("")).toUtf8());
 		}
 	};
 

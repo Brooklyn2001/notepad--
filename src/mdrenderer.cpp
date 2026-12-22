@@ -691,7 +691,7 @@ QString autolinkBareUrls(const QString& s)
 QString stashHtml(QStringList& slotPool, const QString& html)
 {
 	slotPool << html;
-	return QChar(0xE000 + slotPool.size() - 1);   // U+E000 起是 Unicode 私用区
+	return QChar(static_cast<ushort>(0xE000 + slotPool.size() - 1));   // U+E000 起是 Unicode 私用区
 }
 
 QString renderInline(const QString& raw)

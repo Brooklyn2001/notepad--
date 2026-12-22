@@ -34,6 +34,9 @@ file(GLOB MOC_HEADER ${PROJECT_SOURCE_DIR}/src/Qsci/*.h)
 
 add_library(${PROJECT_NAME} STATIC ${SRC} ${MOC_HEADER})
 
+# Статическая библиотека линкуется в плагины (shared) — нужен PIC
+set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 target_compile_definitions(${PROJECT_NAME} PRIVATE SCINTILLA_QT SCI_LEXER INCLUDE_DEPRECATED_FEATURES)
 target_compile_features(${PROJECT_NAME} PRIVATE ${QSCINT_MIN_STD})
 

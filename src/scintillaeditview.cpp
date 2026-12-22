@@ -13,6 +13,7 @@
 #include <Scintilla.h>
 #include <SciLexer.h>
 #include <QImage>
+#include <QRegularExpression>
 #include <Qsci/qscilexerpython.h>
 #include <Qsci/qscilexerasm.h>
 #include <Qsci/qscilexerbash.h>
@@ -2281,6 +2282,18 @@ bool ScintillaEditView::doBlockComment(Comment_Mode currCommentMode)
 	return true;
 }
 
+static int countRegexMatches(const QString &text, const QRegularExpression &re)
+{
+	int n = 0;
+	QRegularExpressionMatchIterator it = re.globalMatch(text);
+	while (it.hasNext())
+	{
+		it.next();
+		++n;
+	}
+	return n;
+}
+
 //显示文字的字数
 void ScintillaEditView::showWordNums()
 {
@@ -2296,10 +2309,10 @@ void ScintillaEditView::showWordNums()
 		}
 
 			//\s是包含了换行符的，所有要单独统计\r\n换换行符，排除一下
-			QRegExp warpRe("[\r\n]");
-			int wrapNums = word.count(warpRe);
-			QRegExp bkRe("\\s");
-			int blank = word.count(bkRe);
+			QRegularExpression warpRe(QStringLiteral("[\r\n]"));
+			int wrapNums = countRegexMatches(word, warpRe);
+			QRegularExpression bkRe(QStringLiteral("\\s"));
+			int blank = countRegexMatches(word, bkRe);
 			QMessageBox::about(this, tr("Word Nums"), tr("Current Select Word Nums is %1 . \nLine nums is %2 . \nSpace nums is %3, Non-space is %4 .").\
 				arg(word.size()-wrapNums).arg(lineNum).arg(blank-wrapNums).arg(word.size()-blank));
 	}
@@ -2310,10 +2323,10 @@ void ScintillaEditView::showWordNums()
 		QString text = this->text();
 
 		//\s是包含了换行符的，所有要单独统计\r\n换换行符，排除一下
-		QRegExp warpRe("[\r\n]");
-		int wrapNums = text.count(warpRe);
-		QRegExp bkRe("\\s");
-		int blank = text.count(bkRe);
+		QRegularExpression warpRe(QStringLiteral("[\r\n]"));
+		int wrapNums = countRegexMatches(text, warpRe);
+		QRegularExpression bkRe(QStringLiteral("\\s"));
+		int blank = countRegexMatches(text, bkRe);
 
 		QMessageBox::about(this, tr("Word Nums"), tr("Current Doc Word Nums is %1 . \nLine nums is %2 . \nSpace nums is %3, Non-space is %4 .").\
 			arg(text.size() - wrapNums).arg(lineNum).arg(blank - wrapNums).arg(text.size() - blank));
@@ -2723,7 +2736,7 @@ void ScintillaEditView::changeCase(const TextCaseType & caseToConvert, QString& 
 				else if (caseToConvert == TITLECASE_FORCE)
 					strToConvert[i] = strToConvert[i].toLower();
 				//An exception
-				if ((i < 2) ? false : (strToConvert[i - 1] == L'\'' && (strToConvert[i - 2].isLetter())))
+				if ((i < 2) ? false : (strToConvert[i - 1] == u'\'' && (strToConvert[i - 2].isLetter())))
 					strToConvert[i] = strToConvert[i].toLower();
 			}
 		}
@@ -2751,11 +2764,11 @@ void ScintillaEditView::changeCase(const TextCaseType & caseToConvert, QString& 
 				wasEolR = false;
 				wasEolN = false;
 				//An exception
-				if (strToConvert[i] == L'i' &&
+				if (strToConvert[i] == u'i' &&
 					((i < 1) ? false : (strToConvert[i - 1].isSpace() || strToConvert[i - 1] == '(' || strToConvert[i - 1] == '"')) && \
 					((i + 1 == nbChars) ? false : (strToConvert[i + 1].isSpace() || strToConvert[i + 1] == '\'')))
 				{
-					strToConvert[i] = L'I';
+					strToConvert[i] = u'I';
 				}
 			}
 			else if (strToConvert[i] == '.' || strToConvert[i] == '!' || strToConvert[i] == '?')
@@ -3424,7 +3437,7 @@ bool isUrlQueryDelimiter(QChar const c)
 void scanToUrlEnd(QString & text, int textLen, int start, int* distance)
 {
 	int p = start;
-	QChar q = 0;
+	QChar q(0);
 	enum { sHostAndPath, sQuery, sQueryAfterDelimiter, sQueryQuotes, sQueryAfterQuotes, sFragment } s = sHostAndPath;
 	while (p < textLen)
 	{

@@ -41,7 +41,9 @@ void QsciCommandSet::readUserShutKey()
 {
     QString userDefFile = QString("notepad/scishortcut");
     QSettings qs(QSettings::IniFormat, QSettings::UserScope, userDefFile);
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     qs.setIniCodec("UTF-8");
+#endif
     readSettings(qs, "qsci");
 }
 
@@ -49,7 +51,9 @@ void QsciCommandSet::saveUserDefQsciShutkey()
 {
      QString userDefFile = QString("notepad/scishortcut");
      QSettings qs(QSettings::IniFormat, QSettings::UserScope, userDefFile);
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
      qs.setIniCodec("UTF-8");
+#endif
      writeSettings(qs, "qsci");
 }
 #endif
