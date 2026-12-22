@@ -89,9 +89,12 @@ static bool isRunningNddProcess(pid_t pid)
 	QFileInfo selfExe("/proc/self/exe");
 	QFileInfo otherExe(QString("/proc/%1/exe").arg(pid));
 
-	if (selfExe.exists() && otherExe.exists()) {
-		return selfExe.symLinkTarget() == otherExe.symLinkTarget();
+	if (selfExe.exists() && otherExe.exists()
+		&& selfExe.symLinkTarget() == otherExe.symLinkTarget()) {
+		return true;
 	}
+	//Пути могут различаться (установленная версия и сборка из исходников) —
+	//сравниваем имена процессов, иначе второй запуск падает на чужой памяти.
 
     QFile selfComm("/proc/self/comm");
     if (!selfComm.open(QIODevice::ReadOnly))
@@ -445,8 +448,12 @@ if ((arguments.size() == 4) && (arguments[2] == QString("-n")))
 #else
 
 unix_goon:
-    shared.create(32);
-    nddShared.create(2048);
+    //create() может отказать, если сегмент удерживает другой живой экземпляр
+    //или остался после краша: подключаемся к существующему, иначе data() == nullptr.
+    if (!shared.create(32))
+        shared.attach();
+    if (!nddShared.create(2048))
+        nddShared.attach();
 
     if(signal(SIGUSR1,sig_usr) == SIG_ERR)
     {
