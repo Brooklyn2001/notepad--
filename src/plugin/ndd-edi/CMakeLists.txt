@@ -62,3 +62,13 @@ else()
     set_target_properties(${PROJECT_NAME} PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/bin/plugin>")
 endif()
+
+# Справочник EDI ищется рядом с DLL плагина — копируем его в каталог вывода,
+# чтобы плагин работал и при локальном запуске из каталога сборки.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/NppEdiAnalyzer.db")
+    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/NppEdiAnalyzer.db"
+            "$<TARGET_FILE_DIR:${PROJECT_NAME}>/NppEdiAnalyzer.db"
+        COMMENT "Копирование NppEdiAnalyzer.db в каталог плагина ndd-edi")
+endif()

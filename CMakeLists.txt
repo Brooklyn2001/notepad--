@@ -103,7 +103,19 @@ target_link_libraries(${PROJECT_NAME} PRIVATE qscint ${NDD_QT_LIBS})
 # --- Установка и CPack ---
 if(CMAKE_HOST_UNIX)
     install(TARGETS ${PROJECT_NAME} DESTINATION "bin")
-    install(DIRECTORY ${PROJECT_SOURCE_DIR}/src/linux/usr DESTINATION "/")
+    # Относительный DESTINATION уважает CMAKE_INSTALL_PREFIX (staging для CPack/ebuild)
+    install(DIRECTORY ${PROJECT_SOURCE_DIR}/src/linux/usr/share DESTINATION ".")
+
+    # Плагины и справочник EDI: приложение ищет их в <appDir>/plugin (appDir = bin)
+    if(NOT PLUGIN_EN)
+        install(DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugin/" DESTINATION "bin/plugin"
+            FILES_MATCHING PATTERN "*.so")
+        if(EXISTS "${PROJECT_SOURCE_DIR}/src/plugin/ndd-edi/NppEdiAnalyzer.db")
+            install(FILES "${PROJECT_SOURCE_DIR}/src/plugin/ndd-edi/NppEdiAnalyzer.db"
+                DESTINATION "bin/plugin")
+        endif()
+    endif()
+
     include(${PROJECT_SOURCE_DIR}/cmake/deb_package_config.cmake)
     include(CPack)
 elseif(CMAKE_HOST_WIN32)
@@ -180,8 +192,8 @@ elseif(CMAKE_HOST_WIN32)
         message(WARNING "${_SQL_DRV_NAME} не найден в ${_qt_root}/plugins/sqldrivers")
     endif()
 
-    if(EXISTS "${PROJECT_SOURCE_DIR}/ndd-edi/NppEdiAnalyzer.db")
-        install(FILES "${PROJECT_SOURCE_DIR}/ndd-edi/NppEdiAnalyzer.db" DESTINATION "plugin")
+    if(EXISTS "${PROJECT_SOURCE_DIR}/src/plugin/ndd-edi/NppEdiAnalyzer.db")
+        install(FILES "${PROJECT_SOURCE_DIR}/src/plugin/ndd-edi/NppEdiAnalyzer.db" DESTINATION "plugin")
     endif()
 
     set(CPACK_PACKAGE_NAME          "NotePad--")

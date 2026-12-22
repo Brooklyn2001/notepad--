@@ -66,6 +66,7 @@
 - Файлы: `ndd-edi/{ediexport,instanceobj,edianalyzer,panel}.{h,cpp}` + `CMakeLists.txt`.
 - Автор **brooklyn**; меню: Format/Un-Format EDIFACT + Structure View (подменю `m_menuType=1`).
 - SQLite-база `NppEdiAnalyzer.db` рядом с DLL; драйвер **QSQLITE** (`Qt5::Sql` / `Qt6::Sql`), без внешней `System.Data.SQLite.dll`.
+- База **в репозитории**: `src/plugin/ndd-edi/NppEdiAnalyzer.db` (с коммита 8ec549a, есть в теге v2.0.0); POST_BUILD-копия к плагину + install-правила.
 - Панель: таблица Value/Element/Component; двойной клик — `SCN_DOUBLECLICK`.
 
 ## Плагин ndd-compareplus

@@ -117,7 +117,10 @@ member not allowed`. Не включайте его обратно без при
   описание — «Plugin for Notepad-- to analyze EDI standard formats (Edifact/X12) by brooklyn».
 - Меню (подменю, `m_menuType=1`): **Format EDIFACT**, **Un-Format EDIFACT**, **Structure View**.
 - Справочник EDI — SQLite-база `NppEdiAnalyzer.db`, ищется **рядом с DLL плагина**
-  (путь формируется из имени DLL). Пример базы: `C:\Program Files\Notepad++\plugins\NppEdiAnalyzer\NppEdiAnalyzer.db`.
+  (путь формируется из имени DLL). База **хранится в репозитории**:
+  `src/plugin/ndd-edi/NppEdiAnalyzer.db`; при сборке копируется в каталог вывода
+  плагина (POST_BUILD), при установке попадает в `plugin/` (Windows) /
+  `bin/plugin/` (Linux). Без базы плагин не падает, но справочник недоступен.
 - SQLite через встроенный Qt-драйвер **`QSQLITE`** (`Qt5::Sql` / `Qt6::Sql`) — внешняя
   `System.Data.SQLite.dll` **не нужна** и для Linux в том числе (Qt5: пакет
   `libqt5sql5-sqlite`; Qt6: драйвер входит в qtbase). Это и есть кроссплатформенный путь.
