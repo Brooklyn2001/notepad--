@@ -3,16 +3,26 @@
   <id>io.gitee.cxasm.notepad--</id>
 
   <name>Notepad--</name>
-  <summary>Notepad--</summary>
+  <summary>Lightweight cross-platform text editor</summary>
+  <summary xml:lang="ru">Лёгкий кроссплатформенный текстовый редактор</summary>
+  <summary xml:lang="zh_CN">国产跨平台、简单的文本编辑器</summary>
 
   <metadata_license>MIT</metadata_license>
-  <project_license>GPL-2.0-or-later</project_license>
+  <project_license>GPL-3.0-or-later</project_license>
 
   <description>
     <p>
+      Notepad-- is a lightweight cross-platform text editor and an alternative to Notepad++.
+      Its powerful built-in code comparison feature replaces paid comparison tools.
+    </p>
+    <p xml:lang="ru">
+      Notepad-- — лёгкий кроссплатформенный текстовый редактор, альтернатива Notepad++.
+      Встроенная функция сравнения кода заменяет платные инструменты сравнения.
+    </p>
+    <p xml:lang="zh_CN">
       notepad--是一个国产跨平台、简单的文本编辑器，是替换notepad++的一种选择。其内置强大的代码对比功能，让你丢掉付费的beyond compare。
     </p>
   </description>
 
-  <launchable type="desktop-id">io.gitee.cxasm.notepad--.desktop</launchable>
+  <launchable type="desktop-id">NotePad--.desktop</launchable>
 </component>
