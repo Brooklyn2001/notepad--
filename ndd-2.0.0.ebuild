@@ -46,6 +46,13 @@ src_install() {
 	exeinto /usr/bin/plugin
 	doexe "${BUILD_DIR}"/bin/plugin/*.so
 
-	# ndd-edi: справочник NppEdiAnalyzer.db в репозитории не хранится —
-	# пользователь кладёт его сам рядом с плагином (/usr/bin/plugin).
+	# ndd-edi: справочник NppEdiAnalyzer.db в репозитории проекта не хранится.
+	# Положите его в files/ оверлея (app-editors/ndd/files/NppEdiAnalyzer.db) —
+	# он установится рядом с плагином. Без базы плагин работает, но без справочника.
+	if [[ -f "${FILESDIR}"/NppEdiAnalyzer.db ]]; then
+		insinto /usr/bin/plugin
+		doins "${FILESDIR}"/NppEdiAnalyzer.db
+	else
+		ewarn "NppEdiAnalyzer.db не найден в files/ — плагин ndd-edi будет работать без справочника EDI"
+	fi
 }
