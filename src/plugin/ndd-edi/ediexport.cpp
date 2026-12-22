@@ -49,57 +49,43 @@ bool NDD_PROC_IDENTIFY(NDD_PROC_DATA* pProcData)
 	pProcData->m_version = QString("v1.0");
 	pProcData->m_auther = QString("brooklyn");
 
-	// Создаем корневое меню
-	QMenu* menu = new QMenu(pProcData->m_strPlugName);
-	
-	// Добавляем пункты в меню
-	QAction* actFormat = menu->addAction(QObject::tr("Format EDIFACT"));
-	actFormat->setShortcut(QKeySequence("Alt+Down"));
-	actFormat->setObjectName("actionFormat");
-
-	QAction* actUnFormat = menu->addAction(QObject::tr("Un-Format EDIFACT"));
-	actUnFormat->setShortcut(QKeySequence("Alt+Up"));
-	actUnFormat->setObjectName("actionUnFormat");
-
-	menu->addSeparator();
-
-	QAction* actStruct = menu->addAction(QObject::tr("Structure View"));
-	actStruct->setObjectName("actionStructureView");
-
-	// В NDD для подменю нужно передать menuAction() и установить m_menuType = 0
-	pProcData->m_pAction = menu->menuAction();
-	pProcData->m_menuType = 0; 
+	// Подменю: приложение само создаёт QMenu и передаёт его в m_rootMenu
+	// (при m_menuType = 0 приложение заменяет m_pAction пустым QAction,
+	// и собственное меню плагина теряется — как у jstool/xmltool, нужен тип 1).
+	pProcData->m_menuType = 1;
 
 	return true;
 }
 
 int NDD_PROC_MAIN(QWidget* pNotepad, const QString &strFileName, std::function<QsciScintilla*(QWidget*)>getCurEdit, std::function<bool(QWidget*, int, void*)> pluginCallBack, NDD_PROC_DATA* pProcData)
 {
-	if (pProcData == nullptr)
+	if (pProcData == nullptr || pProcData->m_rootMenu == nullptr)
 		return -1;
-
-	// Инициализируем InstanceObj
-	if (s_instanceObj == nullptr) {
-		s_instanceObj = new InstanceObj(pNotepad, pProcData->m_pAction->menu(), strFileName);
-		s_instanceObj->setObjectName("nddplg");
-		
-		// Привязываем сигналы действий к методам InstanceObj
-		if (pProcData->m_pAction && pProcData->m_pAction->menu()) {
-			QMenu* menu = pProcData->m_pAction->menu();
-			
-			if (QAction* act = menu->findChild<QAction*>("actionFormat"))
-				QObject::connect(act, &QAction::triggered, s_instanceObj, &InstanceObj::formatEdifact);
-				
-			if (QAction* act = menu->findChild<QAction*>("actionUnFormat"))
-				QObject::connect(act, &QAction::triggered, s_instanceObj, &InstanceObj::unFormatEdifact);
-				
-			if (QAction* act = menu->findChild<QAction*>("actionStructureView"))
-				QObject::connect(act, &QAction::triggered, s_instanceObj, &InstanceObj::showStructureView);
-		}
-	}
 
 	s_getCurEdit = getCurEdit;
 	s_invokeMainFun = pluginCallBack;
+
+	// Инициализируем InstanceObj один раз; пункты меню создаём в m_rootMenu,
+	// который приложение передало для подменю (m_menuType = 1).
+	if (s_instanceObj == nullptr) {
+		s_instanceObj = new InstanceObj(pNotepad, pProcData->m_rootMenu, strFileName);
+		s_instanceObj->setObjectName("nddplg");
+
+		QMenu* menu = pProcData->m_rootMenu;
+
+		QAction* actFormat = menu->addAction(QObject::tr("Format EDIFACT"));
+		actFormat->setShortcut(QKeySequence("Alt+Down"));
+		QObject::connect(actFormat, &QAction::triggered, s_instanceObj, &InstanceObj::formatEdifact);
+
+		QAction* actUnFormat = menu->addAction(QObject::tr("Un-Format EDIFACT"));
+		actUnFormat->setShortcut(QKeySequence("Alt+Up"));
+		QObject::connect(actUnFormat, &QAction::triggered, s_instanceObj, &InstanceObj::unFormatEdifact);
+
+		menu->addSeparator();
+
+		QAction* actStruct = menu->addAction(QObject::tr("Structure View"));
+		QObject::connect(actStruct, &QAction::triggered, s_instanceObj, &InstanceObj::showStructureView);
+	}
 
 	return 0;
 }
