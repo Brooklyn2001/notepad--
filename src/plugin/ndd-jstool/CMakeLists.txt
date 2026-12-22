@@ -63,10 +63,5 @@ if(WIN32)
         RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/bin/plugin>")
 else()
     set_target_properties(${PROJECT_NAME} PROPERTIES
-<<<<<<< HEAD:ndd-jstool/CMakeLists.txt
         LIBRARY_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/bin/plugin>")
 endif()
-=======
-        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugin")
-endif()
->>>>>>> a17ccd6960d040fa37111ed14c1af3e6a39614c4:src/plugin/ndd-jstool/CMakeLists.txt

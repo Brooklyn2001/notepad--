@@ -2,7 +2,7 @@
 # Единая точка выбора Qt. Вызывается один раз в корневом CMakeLists.txt.
 
 if(NOT DEFINED QT_VERSION_MAJOR)
-    set(QT_VERSION_MAJOR 5 CACHE STRING "Major version of Qt to use (5 or 6)")
+    set(QT_VERSION_MAJOR 6 CACHE STRING "Major version of Qt to use (5 or 6)")
 endif()
 set_property(CACHE QT_VERSION_MAJOR PROPERTY STRINGS "5" "6")
 
