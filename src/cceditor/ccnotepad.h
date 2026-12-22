@@ -153,7 +153,7 @@ public:
 	QtLangSet* getLangSet();
 	void setEditLangs(ScintillaEditView* pEdit,LangType langs);
 #ifdef NO_PLUGIN
-	//插件中调用主程序的功能。
+	// Вызов функций основного приложения из плагина.
 	bool pluginInvoke(int cmdId, void* data);
 #endif
 signals:
@@ -208,7 +208,11 @@ protected:
 	void dragLeaveEvent(QDragLeaveEvent* event);
 	bool eventFilter(QObject *watched, QEvent *event)override;
 #ifdef Q_OS_WIN
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+	bool nativeEvent(const QByteArray &eventType, void *message, qintptr *result) override;
+#else
 	bool nativeEvent(const QByteArray &eventType, void *message, long *result) override;
+#endif
 	bool nativeOpenfile(QString openFilePath);
 #endif
 #ifdef uos
@@ -520,15 +524,15 @@ private:
 	QAction* m_quitAction;
 #endif
 
-	//关闭时，询问保存文件，用户点击了取消，此时不能走关闭程序
-	//设置一个标志记录该状态，确定最终是否要退出
+	// При закрытии появляется запрос на сохранение файла; если пользователь нажал «Отмена», закрывать программу нельзя.
+	// Устанавливаем флаг для фиксации этого состояния, чтобы определить, нужно ли в итоге выходить из приложения.
 	bool m_isQuitCancel;
-	//是否主窗口。可以打开多个，但是只有第一个是主窗口
+	// Является ли окно главным. Можно открыть несколько окон, но главным является только первое.
 	bool m_isMainWindows;
 
     QMap<QString, LexerNode> m_lexerNameToIndex;
 
-	//监控文件被修改的对象
+	// Объект для отслеживания изменений файла
 	static QFileSystemWatcher* m_fileWatch;
 
 	QString m_cmpLeftFilePath;

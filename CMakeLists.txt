@@ -121,17 +121,21 @@ if(CMAKE_HOST_UNIX)
     include(CPack)
 elseif(CMAKE_HOST_WIN32)
     install(TARGETS ${PROJECT_NAME} DESTINATION "/")
-    install(DIRECTORY ${PROJECT_SOURCE_DIR}/build/bin/
-        DESTINATION "/"
-        PATTERN "Release" EXCLUDE)
-
-    if(EXISTS "${PROJECT_SOURCE_DIR}/build/bin/plugin/Release")
-        file(GLOB _plugin_dlls "${PROJECT_SOURCE_DIR}/build/bin/plugin/Release/*.dll")
-        if(_plugin_dlls)
-            install(FILES ${_plugin_dlls} DESTINATION "plugin")
-        endif()
+    if(EXISTS "${CMAKE_BINARY_DIR}/bin")
+        install(DIRECTORY "${CMAKE_BINARY_DIR}/bin/"
+            DESTINATION "/"
+            PATTERN "Release" EXCLUDE
+            PATTERN "Debug" EXCLUDE)
     endif()
 
+    if(NOT PLUGIN_EN)
+        if(EXISTS "${CMAKE_BINARY_DIR}/bin/plugin/Release")
+            file(GLOB _plugin_dlls "${CMAKE_BINARY_DIR}/bin/plugin/Release/*.dll")
+            if(_plugin_dlls)
+                install(FILES ${_plugin_dlls} DESTINATION "plugin")
+            endif()
+        endif()
+    endif()
     # windeployqt
     if(QT_VERSION_MAJOR EQUAL 6)
         if(TARGET Qt6::qmake)

@@ -23,10 +23,18 @@
 
 #ifdef Q_OS_WIN
 #pragma comment(lib, "user32.lib")
-#if _DEBUG
-#pragma comment(lib, "qmyedit_qt5d.lib")
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#   ifdef _DEBUG
+#       pragma comment(lib, "qmyedit_qt6d.lib")
+#   else
+#       pragma comment(lib, "qmyedit_qt6.lib")
+#   endif
 #else
-#pragma comment(lib, "qmyedit_qt5.lib")
+#   ifdef _DEBUG
+#       pragma comment(lib, "qmyedit_qt5d.lib")
+#   else
+#       pragma comment(lib, "qmyedit_qt5.lib")
+#   endif
 #endif
 #include <qt_windows.h>
 const ULONG_PTR CUSTOM_TYPE = 10000;
@@ -141,6 +149,7 @@ class MyApplication : public QApplication
    public:
        MyApplication(int &argc, char **argv)
            : QApplication(argc, argv)
+		   app.setWindowIcon(QIcon(":/icons/ndd.png"));
        {
        }
 
@@ -177,8 +186,13 @@ int main(int argc, char *argv[])
 #ifdef Q_OS_MAC
     MyApplication a(argc, argv);
 #else
-	QApplication a(argc, argv);
+#if defined(Q_OS_WIN) && (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
+	qputenv("QT_QPA_PLATFORM", "windows:darkmode=0");
 #endif
+	QApplication a(argc, argv);
+	a.setWindowIcon(QIcon(":/icons/ndd.png"));
+#endif
+
 
 #if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
 	a.setAttribute(Qt::AA_UseHighDpiPixmaps);

@@ -57,7 +57,7 @@
 #include <QMimeDatabase>
 #include <QDateTime>
 #include <QShortcut>
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) && (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
 #include <QXmlQuery>
 #include <QXmlFormatter>
 #endif
@@ -8404,10 +8404,10 @@ bool CCNotePad::nativeOpenfile(QString openFilePath)
 		ui.statusBar->showMessage(tr("file %1 already open at tab %2").arg(openFilePath).arg(retIndex));
 		ui.editTabWidget->setCurrentIndex(retIndex);
 	}
-	//窗口如果最小化，则在任务栏下面闪动
+	// Если окно свёрнуто, мигать значком на панели задач внизу
 	QApplication::alert(this);
 
-	//发现在release模式下，必须要先最小再最大，窗口才能跑到最前面。而调试时则没有该现象。可能是哪里有个问题。
+	// Обнаружено, что в режиме Release окно выходит на передний план только если сначала свернуть его, а затем развернуть. При этом в режиме отладки (Debug) такого поведения нет. Возможно, где-то есть ошибка.
 	if (!this->isMinimized())
 	{
 		this->showMinimized();
@@ -8425,7 +8425,11 @@ bool CCNotePad::nativeOpenfile(QString openFilePath)
 	this->activateWindow();
 	return true;
 }
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+bool CCNotePad::nativeEvent(const QByteArray & eventType, void * message, qintptr * result)
+#else
 bool CCNotePad::nativeEvent(const QByteArray & eventType, void * message, long * result)
+#endif
 {
 	MSG *param = static_cast<MSG *>(message);
 
