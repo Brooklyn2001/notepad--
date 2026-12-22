@@ -24,8 +24,8 @@ public:
 	static bool CheckTextIsAllAscii(const uchar * pText, int length);
 	//Не UTF-8 ли это? true, если в буфере есть некорректные последовательности UTF-8
 	static bool isInvalidUtf8(const QByteArray& text);
-	//Определение однобайтовой кириллической кодировки (CP1251/CP866/KOI8-R/ISO-8859-5)
-	//по образцу текста. Возвращает UNKOWN, если текст на кириллицу не похож.
-	static CODE_ID guessCyrillicCode(const QByteArray& sample);
+	//Определение кодировки по образцу текста через uchardet (Mozilla universalchardet).
+	//Возвращает UNKOWN, если детектор не уверен или кодировке нет соответствия в CODE_ID.
+	static CODE_ID detectByUchardet(const QByteArray& sample);
 };
 

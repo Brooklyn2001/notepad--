@@ -1025,7 +1025,9 @@ CODE_ID CmpareMode::scanFileRealCode(QString filePath, int scanLineNum)
 			code = (CODE_ID)lineInfo.code;
 
 			//已经找到文本的标签，相信标签，之前返回
-			if (code == CODE_ID::UNICODE_BE || code == CODE_ID::UNICODE_LE || code == CODE_ID::UTF8_BOM || code == CODE_ID::GBK)
+			//GBK больше не прерывает сканирование: кириллица тоже может выглядеть как GBK,
+			//нужно набрать образец для uchardet.
+			if (code == CODE_ID::UNICODE_BE || code == CODE_ID::UNICODE_LE || code == CODE_ID::UTF8_BOM)
 			{
 				break;
 			}
@@ -1072,15 +1074,16 @@ CODE_ID CmpareMode::scanFileRealCode(QString filePath, int scanLineNum)
 
 	file.close();
 
-	//Есть строки, которые не UTF-8 и не GBK (или первая строка так определилась): возможно, это
-	//Windows-1251 / CP866 / KOI8-R / ISO-8859-5. Если все строки с 8-битными символами корректно
-	//читаются как GBK, остаётся прежнее поведение (GBK).
-	if ((isExistUnKownCode || code == CODE_ID::ANSI) && !legacySample.isEmpty())
+	//Образец из строк, которые не UTF-8 и не ASCII: статистический детектор uchardet
+	//сам решает, кириллица это (CP1251/CP866/KOI8-R/ISO-8859-5), CJK или что-то ещё.
+	//Проверяем безусловно: GBK принимает почти любые байты >= 0x80, поэтому строки
+	//с кириллицей могли определяться как GBK и не попадать под старый фильтр.
+	if (!legacySample.isEmpty())
 	{
-		const CODE_ID cyr = Encode::guessCyrillicCode(legacySample);
-		if (cyr != CODE_ID::UNKOWN)
+		const CODE_ID detected = Encode::detectByUchardet(legacySample);
+		if (detected != CODE_ID::UNKOWN)
 		{
-			return cyr;
+			return detected;
 		}
 	}
 

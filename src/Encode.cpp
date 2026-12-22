@@ -1,5 +1,6 @@
 ﻿#include "Encode.h"
 #include <QTextCodec>
+#include <uchardet.h>
 #include <QtDebug>
 
 /* 检查字符串编码的类。看了大量文献，结论如下：
@@ -381,6 +382,15 @@ CODE_ID Encode::CheckUnicodeWithoutBOM(const uchar* pText, int length)
 	if (state.invalidChars > 0) {
 		/*不是UTF-8格式的文件，这里优先判断是不是UTF8，再判断是不是GBK；我们先做中文版；如果后续要做
 		*国际版，其实不应该只检查GBK，而是应该检查本地ASCI码，包括ascii码*/
+		//Приоритет статистического детектора (uchardet) над GBK: двухбайтовый GBK
+		//считает валидными почти любые байты >= 0x80 и «съедал» кириллицу.
+		const QByteArray sample(reinterpret_cast<const char*>(pText), qMin(length, 65536));
+		const CODE_ID detected = detectByUchardet(sample);
+		if (detected != CODE_ID::UNKOWN)
+		{
+			return detected;
+		}
+
 		QTextCodec::ConverterState state1;
 		QTextCodec *codec1 = QTextCodec::codecForName("GBK");
 		codec1->toUnicode((const char *)pText, length, &state1);
@@ -404,6 +414,16 @@ CODE_ID Encode::CheckUnicodeWithoutBOM(const uchar* pText, int length, QString &
 	if (state.invalidChars > 0) {
 		/*不是UTF-8格式的文件，这里优先判断是不是UTF8，再判断是不是GBK；我们先做中文版；如果后续要做
 		*国际版，其实不应该只检查GBK，而是因为检查本地ASCI码，包括ascii码*/
+		//Приоритет статистического детектора (uchardet) над GBK: двухбайтовый GBK
+		//считает валидными почти любые байты >= 0x80 и «съедал» кириллицу.
+		const QByteArray sample(reinterpret_cast<const char*>(pText), qMin(length, 65536));
+		const CODE_ID detected = detectByUchardet(sample);
+		if (detected != CODE_ID::UNKOWN)
+		{
+			tranStrToUNICODE(detected, reinterpret_cast<const char*>(pText), length, outUnicodeText);
+			return detected;
+		}
+
 		QTextCodec::ConverterState state1;
 		QTextCodec *codec1 = QTextCodec::codecForName("GBK");
 		QString gbkStr = codec1->toUnicode((const char *)pText, length, &state1);
@@ -442,101 +462,37 @@ bool Encode::isInvalidUtf8(const QByteArray& text)
 	return state.invalidChars > 0;
 }
 
-/* Определение кириллической кодировки по образцу (строки файла, которые не являются ни UTF-8, ни GBK).
-*Для каждой кандидатной кодировки считаем, какая доля байтов >= 0x80 превращается в буквы кириллицы,
-*и сколько из них строчные: в настоящем русском тексте строчных букв заметно больше, чем прописных,
-*а при неверной кодировке регистр «переворачивается» или буквы превращаются в псевдографику.
-*Дополнительно требуем, чтобы байты >= 0x80 шли словами (по 3+ подряд). Иначе текст с редкими
-*акцентами (Latin-1: é, ü) принимался бы за кириллицу.
-*Известное ограничение: образец, целиком набранный ПРОПИСНЫМИ буквами в Windows-1251,
-*по частотам неотличим от строчного KOI8-R.
+/* Определение кодировки по образцу через uchardet (вендоренный Mozilla universalchardet).
+* В отличие от прежнего guessCyrillicCode(), использует биграммные модели языков
+* (в т.ч. кириллические: windows-1251, KOI8-R, IBM866, ISO-8859-5, IBM855, x-mac-cyrillic)
+* и порог уверенности: ниже 0.60 uchardet возвращает пустую строку — мы отдаём UNKOWN,
+* и вызывающий код сохраняет прежнее поведение. Кодировки без соответствия в CODE_ID
+* (Latin-1, windows-1252, IBM855, x-mac-cyrillic и др.) тоже дают UNKOWN.
 */
-CODE_ID Encode::guessCyrillicCode(const QByteArray& sample)
+CODE_ID Encode::detectByUchardet(const QByteArray& sample)
 {
-	int hist[256] = { 0 };
-	int high = 0;
-	int inWordHigh = 0; //байты >= 0x80 в сериях из 3 и более подряд
-	int run = 0;
+	uchardet_t ud = uchardet_new();
+	uchardet_handle_data(ud, sample.constData(), static_cast<size_t>(sample.size()));
+	uchardet_data_end(ud);
+	const char* cs = uchardet_get_charset(ud);
 
-	for (int i = 0; i <= sample.size(); ++i)
+	CODE_ID id = CODE_ID::UNKOWN;
+	if (cs != nullptr && cs[0] != '\0')
 	{
-		const uchar c = (i < sample.size()) ? static_cast<uchar>(sample.at(i)) : 0;
-		if (c >= 0x80)
-		{
-			++hist[c];
-			++high;
-			++run;
-		}
-		else
-		{
-			if (run >= 3)
-			{
-				inWordHigh += run;
-			}
-			run = 0;
-		}
+		const QByteArray name = QByteArray(cs).toLower();
+		if (name == "windows-1251")    id = CODE_ID::CP1251;
+		else if (name == "koi8-r")     id = CODE_ID::KOI8_R;
+		else if (name == "ibm866")     id = CODE_ID::CP866;
+		else if (name == "iso-8859-5") id = CODE_ID::ISO8859_5;
+		else if (name == "gb2312" || name == "gbk" || name == "gb18030") id = CODE_ID::GBK;
+		else if (name == "big5")       id = CODE_ID::BIG5;
+		else if (name == "euc-jp")     id = CODE_ID::EUC_JP;
+		else if (name == "shift_jis")  id = CODE_ID::Shift_JIS;
+		else if (name == "euc-kr")     id = CODE_ID::EUC_KR;
+		else if (name == "tis-620")    id = CODE_ID::TIS_620;
+		//UTF-8 здесь не возвращаем: вызывающий код уже проверил UTF-8 отдельно.
 	}
 
-	if (high == 0 || double(inWordHigh) / high < 0.6)
-	{
-		return CODE_ID::UNKOWN;
-	}
-
-	struct Cand { CODE_ID id; const char* name; double prior; };
-	static const Cand cands[] = {
-		{ CODE_ID::CP1251,    "windows-1251", 1.0 }, //самая частая на Windows
-		{ CODE_ID::CP866,     "IBM866",       0.9 },
-		{ CODE_ID::KOI8_R,    "KOI8-R",       0.9 },
-		{ CODE_ID::ISO8859_5, "ISO-8859-5",   0.9 },
-	};
-
-	CODE_ID best = CODE_ID::UNKOWN;
-	double bestScore = 0;
-
-	for (const Cand& cand : cands)
-	{
-		QTextCodec *codec = QTextCodec::codecForName(cand.name);
-		if (codec == nullptr)
-		{
-			continue;
-		}
-
-		int lower = 0, upper = 0;
-		for (int b = 0x80; b < 256; ++b)
-		{
-			if (hist[b] == 0)
-			{
-				continue;
-			}
-			const QString s = codec->toUnicode(QByteArray(1, static_cast<char>(b)));
-			if (s.size() != 1)
-			{
-				continue;
-			}
-			const ushort u = s.at(0).unicode();
-			if ((u >= 0x0430 && u <= 0x044F) || u == 0x0451)
-			{
-				lower += hist[b];
-			}
-			else if ((u >= 0x0410 && u <= 0x042F) || u == 0x0401)
-			{
-				upper += hist[b];
-			}
-		}
-
-		const double cyr = double(lower + upper) / high;
-		if (cyr < 0.85)
-		{
-			continue;
-		}
-		const double lowerRatio = (lower + 1.0) / (lower + upper + 2.0);
-		const double score = cyr * lowerRatio * cand.prior;
-		if (score > bestScore)
-		{
-			bestScore = score;
-			best = cand.id;
-		}
-	}
-
-	return bestScore >= 0.5 ? best : CODE_ID::UNKOWN;
+	uchardet_delete(ud);
+	return id;
 }

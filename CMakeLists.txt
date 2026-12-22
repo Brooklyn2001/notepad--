@@ -50,6 +50,7 @@ endif()
 
 # --- Подкаталоги ---
 add_subdirectory(${PROJECT_SOURCE_DIR}/src/qscint)
+add_subdirectory(${PROJECT_SOURCE_DIR}/src/uchardet)
 #add_subdirectory(${PROJECT_SOURCE_DIR}/src/plugin/helloworld)
 
 if(NOT PLUGIN_EN)
@@ -98,7 +99,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 )
 
 target_compile_features(${PROJECT_NAME} PRIVATE ${NDD_QT_MIN_STD})
-target_link_libraries(${PROJECT_NAME} PRIVATE qscint ${NDD_QT_LIBS})
+target_link_libraries(${PROJECT_NAME} PRIVATE qscint uchardet ${NDD_QT_LIBS})
 
 # --- Установка и CPack ---
 if(CMAKE_HOST_UNIX)

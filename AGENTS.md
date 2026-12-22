@@ -84,6 +84,8 @@ member not allowed`. Не включайте его обратно без при
 - `cceditor/` — главный класс `CCNotePad` (главное окно), `filemanager` (файловый менеджер).
 - `main.cpp` — точка входа: single-instance (QSharedMemory), HiDPI, восстановление сессии.
 - `qscint/` — вендоренный QScintilla 2.13.1 + Scintilla + boost regex (собирается из исходников).
+- `uchardet/` — вендоренный uchardet v0.0.8 (Mozilla universalchardet), статическая библиотека;
+  автоопределение кодировок через `Encode::detectByUchardet()` (приоритет над GBK).
 - `plugin/` — примеры плагинов (`helloworld`, `test`).
 - `Resources/`, `themes/`, `qss/` — иконки, темы оформления.
 - Корень `ndd-jstool/`, `ndd-xmltool/`, `ndd-compareplus/`, `ndd-edi/` — перенесённые плагины (DLL).

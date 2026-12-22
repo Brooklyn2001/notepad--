@@ -31,6 +31,14 @@
 
 ## Кодировки
 - Работа с кириллицей (русский текст, EDIFACT). Не путать с китайскими кодировками (GBK/GB2312).
+- Автоопределение: вендоренный **uchardet v0.0.8** (`src/uchardet/`, статическая либа,
+  Mozilla universalchardet, лицензия MPL 1.1/GPL 2+/LGPL 2.1+). `Encode::detectByUchardet()`
+  маппит имена charset → CODE_ID (регистронезависимо: uchardet возвращает «WINDOWS-1251»).
+- uchardet вызывается до GBK в `CheckUnicodeWithoutBOM` и безусловно по образцу в
+  `scanFileRealCode`; `guessCyrillicCode` удалён. GBK-fallback в `scanFileOutPut` сохранён.
+- Проверено (22.12.2026): CP1251/KOI8-R/CP866/ISO-8859-5 определяются верно, китайский
+  GBK/UTF-8/BOM/UTF-16/ASCII без регрессий.Known limitation: текст ЦЕЛИКОМ ПРОПИСНЫМИ
+  CP1251 неотличим от строчного KOI8-R — uchardet не добирает confidence (ROADMAP §2В).
 
 ## Ключевые файлы
 - Главное окно: `src/cceditor/ccnotepad.{h,cpp}` (~10K строк).
