@@ -30,16 +30,34 @@
 <translation type="unfinished">Данное программное обеспечение распространяется на условиях Стандартной общественной лицензии GNU версии 3 (GPLv3). Вы можете свободно распространять и изменять программу в соответствии с условиями лицензии.</translation>
 </message>
 <message>
-<location filename="aboutndd.ui" line="63"/>
-<location filename="ui_aboutndd.h" line="103"/>
-<source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Home: &lt;a href=&quot;https://gitee.com/cxasm/notepad--&quot;&gt;&lt;span style=&quot; font-size:10pt; text-decoration: underline; color:#0000ff;&quot;&gt;https://gitee.com/cxasm/notepad--&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-<translation type="unfinished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Домашняя страница: &lt;a href=&quot;https://gitee.com/cxasm/notepad--&quot;&gt;&lt;span style=&quot; font-size:10pt; text-decoration: underline; color:#0000ff;&quot;&gt;https://gitee.com/cxasm/notepad--&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+<location filename="aboutndd.ui"/>
+<source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Home fork: &lt;a href=&quot;https://github.com/Brooklyn2001/notepad--&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#488e48;&quot;&gt;https://github.com/Brooklyn2001/notepad--&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Home orginal project: &lt;a href=&quot;https://gitee.com/cxasm/notepad--&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#488e48;&quot;&gt;https://gitee.com/cxasm/notepad--&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+<translation type="unfinished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Домашняя страница форка: &lt;a href=&quot;https://github.com/Brooklyn2001/notepad--&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#488e48;&quot;&gt;https://github.com/Brooklyn2001/notepad--&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Домашняя страница оригинального проекта: &lt;a href=&quot;https://gitee.com/cxasm/notepad--&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#488e48;&quot;&gt;https://gitee.com/cxasm/notepad--&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
 </message>
 <message>
-<location filename="aboutndd.ui" line="84"/>
-<location filename="ui_aboutndd.h" line="104"/>
-<source>Okay</source>
-<translation type="unfinished">ОК</translation>
+<location filename="aboutndd.ui"/>
+<source>About</source>
+<translation type="unfinished">О программе</translation>
+</message>
+<message>
+<location filename="aboutndd.ui"/>
+<source>Components</source>
+<translation type="unfinished">Компоненты</translation>
+</message>
+<message>
+<location filename="aboutndd.cpp"/>
+<source>Component</source>
+<translation type="unfinished">Компонент</translation>
+</message>
+<message>
+<location filename="aboutndd.cpp"/>
+<source>Version</source>
+<translation type="unfinished">Версия</translation>
+</message>
+<message>
+<location filename="aboutndd.cpp"/>
+<source>Close</source>
+<translation type="unfinished">Закрыть</translation>
 </message>
 </context>
 <context>
@@ -620,12 +638,12 @@
 <message>
 <location filename="cceditor/ccnotepad.ui" line="90"/>
 <source>&amp;File</source>
-<translation type="unfinished">Файл(&amp;F)</translation>
+<translation type="unfinished">Файл</translation>
 </message>
 <message>
 <location filename="cceditor/ccnotepad.ui" line="112"/>
 <source>&amp;Edit</source>
-<translation type="unfinished">Правка(&amp;E)</translation>
+<translation type="unfinished">Правка</translation>
 </message>
 <message>
 <location filename="cceditor/ccnotepad.ui" line="124"/>
@@ -645,7 +663,7 @@
 <message>
 <location filename="cceditor/ccnotepad.ui" line="189"/>
 <source>&amp;Search</source>
-<translation type="unfinished">Поиск(&amp;S)</translation>
+<translation type="unfinished">Поиск</translation>
 </message>
 <message>
 <location filename="cceditor/ccnotepad.ui" line="193"/>
@@ -660,7 +678,7 @@
 <message>
 <location filename="cceditor/ccnotepad.ui" line="213"/>
 <source>&amp;View</source>
-<translation type="unfinished">Вид(&amp;V)</translation>
+<translation type="unfinished">Вид</translation>
 </message>
 <message>
 <location filename="cceditor/ccnotepad.ui" line="225"/>
@@ -670,7 +688,7 @@
 <message>
 <location filename="cceditor/ccnotepad.ui" line="241"/>
 <source>E&amp;ncoding</source>
-<translation type="unfinished">Кодировка(&amp;N)</translation>
+<translation type="unfinished">Кодировка</translation>
 </message>
 <message>
 <location filename="cceditor/ccnotepad.ui" line="245"/>
@@ -685,12 +703,12 @@
 <message>
 <location filename="cceditor/ccnotepad.ui" line="272"/>
 <source>&amp;Language</source>
-<translation type="unfinished">Язык(&amp;L)</translation>
+<translation type="unfinished">Язык</translation>
 </message>
 <message>
 <location filename="cceditor/ccnotepad.ui" line="476"/>
 <source>Se&amp;t</source>
-<translation type="unfinished">Настройки(&amp;T)</translation>
+<translation type="unfinished">Настройки</translation>
 </message>
 <message>
 <location filename="cceditor/ccnotepad.cpp" line="1709"/>
@@ -705,7 +723,7 @@
 <message>
 <location filename="cceditor/ccnotepad.ui" line="502"/>
 <source>&amp;Compare</source>
-<translation type="unfinished">Сравнение(&amp;C)</translation>
+<translation type="unfinished">Сравнение</translation>
 </message>
 <message>
 <source>Recently(&amp;R)</source>
@@ -1028,7 +1046,7 @@
 <message>
 <location filename="cceditor/ccnotepad.ui" line="533"/>
 <source>T&amp;ools</source>
-<translation type="unfinished">Инструменты(&amp;O)</translation>
+<translation type="unfinished">Инструменты</translation>
 </message>
 <message>
 <location filename="cceditor/ccnotepad.ui" line="1629"/>
@@ -1047,8 +1065,8 @@
 </message>
 <message>
 <location filename="cceditor/ccnotepad.ui" line="539"/>
-<source>Plugin</source>
-<translation type="unfinished">Плагин</translation>
+<source>Plugins</source>
+<translation type="unfinished">Плагины</translation>
 </message>
 </context>
 <context>

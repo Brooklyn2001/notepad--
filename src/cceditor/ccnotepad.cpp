@@ -1720,6 +1720,10 @@ void CCNotePad::slot_dynamicLoadToolMenu()
 		//   在源码内实现则是一行 dynamic_cast，稳定可靠。
 		ui.menuTools->addAction(tr("Markdown Preview"), this, &CCNotePad::slot_markdownPreview);
 
+		// menuTools->clear() при смене языка снимает и действие подменю
+		// menuPlugin — возвращаем его в конец «Инструментов».
+		ui.menuTools->addAction(ui.menuPlugin->menuAction());
+
 #ifdef NO_PLUGIN
 		//动态加载插件
 		m_pluginList.clear();
@@ -2002,14 +2006,15 @@ void CCNotePad::slot_batchFind()
 #ifdef Q_OS_WIN
 void CCNotePad::checkAppFont()
 {
-	//检查win下面的字体，win11有时默认字体是楷体
-	QFont srcFont = QApplication::font();
-	//win11发现字体是楷体。检测并设置一下
-	if (QString("SimSun") != srcFont.family())
+	// Win11 иногда назначает приложению китайский шрифт (KaiTi/楷体),
+	// который плохо отображает латиницу и кириллицу. Только в этом случае
+	// подменяем его на системный Segoe UI; принудительный Courier из
+	// оригинального кода ломал шрифты меню на не-китайских системах.
+	const QString family = QApplication::font().family();
+	if (family == QStringLiteral("KaiTi") || family == QStringLiteral("楷体") ||
+		family == QStringLiteral("DFKai-SB") || family == QStringLiteral("標楷體"))
 	{
-		QFont font(QString("Courier"), 9);
-		QApplication::setFont(font);
-		ui.statusBar->showMessage(tr("If display exceptions,Please Install System Font Courier"));
+		QApplication::setFont(QFont(QStringLiteral("Segoe UI"), 9));
 	}
 }
 #endif

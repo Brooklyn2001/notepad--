@@ -1,9 +1,9 @@
-﻿#pragma once
+#pragma once
 
-#include <QWidget>
+#include <QDialog>
 #include "ui_aboutndd.h"
 
-class AboutNdd : public QWidget
+class AboutNdd : public QDialog
 {
 	Q_OBJECT
 
@@ -12,9 +12,6 @@ public:
 	~AboutNdd();
 
 	void appendText(QString text);
-
-private slots:
-	void onButtonOkayClicked();
 
 private:
 	Ui::AboutNddClass ui;

@@ -21,7 +21,7 @@
   </property>
   <property name="windowIcon">
    <iconset resource="../RealCompare.qrc">
-    <normaloff>:/Resources/edit/global/ndd.ico</normaloff>:/Resources/edit/global/ndd.ico</iconset>
+    <normaloff>:/icons/ndd.png</normaloff>:/icons/ndd.png</iconset>
   </property>
   <widget class="QWidget" name="centralWidget">
    <layout class="QHBoxLayout" name="horizontalLayout">
@@ -79,12 +79,12 @@
      <x>0</x>
      <y>0</y>
      <width>1458</width>
-     <height>27</height>
+     <height>33</height>
     </rect>
    </property>
    <widget class="QMenu" name="menuFile">
     <property name="layoutDirection">
-     <enum>Qt::LeftToRight</enum>
+     <enum>Qt::LayoutDirection::LeftToRight</enum>
     </property>
     <property name="title">
      <string>&amp;File</string>
@@ -106,7 +106,7 @@
    </widget>
    <widget class="QMenu" name="menuEdit">
     <property name="layoutDirection">
-     <enum>Qt::LeftToRight</enum>
+     <enum>Qt::LayoutDirection::LeftToRight</enum>
     </property>
     <property name="title">
      <string>&amp;Edit</string>
@@ -490,13 +490,6 @@
     <addaction name="actionLanguage_File_Suffix"/>
     <addaction name="actionShortcut_Key_Manager"/>
    </widget>
-   <widget class="QMenu" name="menuAbout">
-    <property name="title">
-     <string>Feedback</string>
-    </property>
-    <addaction name="actionDonate"/>
-    <addaction name="actionCC_Pad"/>
-   </widget>
    <widget class="QMenu" name="menuAbout_2">
     <property name="title">
      <string>About</string>
@@ -507,13 +500,14 @@
     <property name="title">
      <string>T&amp;ools</string>
     </property>
+    <widget class="QMenu" name="menuPlugin">
+     <property name="title">
+      <string>Plugins</string>
+     </property>
+     <addaction name="actionPlugin_Manager"/>
+    </widget>
     <addaction name="actionMd5_Sha"/>
-   </widget>
-   <widget class="QMenu" name="menuPlugin">
-    <property name="title">
-     <string>Plugin</string>
-    </property>
-    <addaction name="actionPlugin_Manager"/>
+    <addaction name="menuPlugin"/>
    </widget>
    <addaction name="menuFile"/>
    <addaction name="menuEdit"/>
@@ -523,9 +517,6 @@
    <addaction name="menuLanguage"/>
    <addaction name="menuSet"/>
    <addaction name="menuTools"/>
-   <addaction name="menuPlugin"/>
-   <addaction name="menuCompare"/>
-   <addaction name="menuAbout"/>
    <addaction name="menuAbout_2"/>
   </widget>
   <widget class="QToolBar" name="mainToolBar">
@@ -551,7 +542,7 @@
     <string>Ctrl+T</string>
    </property>
    <property name="shortcutContext">
-    <enum>Qt::WindowShortcut</enum>
+    <enum>Qt::ShortcutContext::WindowShortcut</enum>
    </property>
   </action>
   <action name="actionOpenFile">
@@ -3575,7 +3566,6 @@
   <slot>slot_changeEnglish()</slot>
   <slot>slot_changeChinese()</slot>
   <slot>slot_changeRussian()</slot>
-
   <slot>slot_langFormat()</slot>
   <slot>slot_reOpenTextMode()</slot>
   <slot>slot_reOpenHexMode()</slot>
