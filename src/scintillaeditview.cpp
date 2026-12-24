@@ -27,6 +27,8 @@
 #include <Qsci/qscilexerd.h>
 #include <Qsci/qscilexerdiff.h>
 #include <Qsci/qscilexeredifact.h>
+#include <Qsci/qscilexersrec.h>
+#include <Qsci/qscilexertekhex.h>
 #include <Qsci/qscilexerfortran.h>
 #include <Qsci/qscilexerfortran77.h>
 #include <Qsci/qscilexerhtml.h>
@@ -847,10 +849,14 @@ QsciLexer* ScintillaEditView::createLexer(int lexerId, QString tag, bool isOrigi
 	case L_BAANC:
 		break;
 	case L_SREC:
+		ret = new QsciLexerSRec();
+		ret->setLexerTag("srec");
 		break;
 	case L_IHEX:
 		break;
 	case L_TEHEX:
+		ret = new QsciLexerTekHex();
+		ret->setLexerTag("tehex");
 		break;
 	case L_SWIFT:
 		break;

@@ -1,21 +1,10 @@
-﻿{
-  "mcpServers": {
-	"qt-docs": {
-		"command": "uvx",
-	"args": ["qt-docs-mcp"]
-	},
-    "clangd": {
-      "command": "C:/Users/Sergey/.local/bin/clangd-mcp.exe",
-      "args": [
-        "--compile-commands-dir",
-        "C:/LLM/ndd/build",
-        "--workspace-dir",
-        "C:/LLM/ndd"
-      ],
-      "env": {
-        "PATH": "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/Llvm/x64/bin"
-      }
-    }
+{
+  "permissions": {
+    "allow": [
+      "Skill(agent-delegation)",
+      "Agent(Explore)",
+      "WebFetch(www.riverbankcomputing.com)"
+    ]
   },
   "$version": 4
 }
