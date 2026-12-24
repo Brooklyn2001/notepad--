@@ -4,7 +4,6 @@
 
 
 #include <QtWidgets/QApplication>
-#include <QTextCodec>
 #include <QMessageBox>
 #include <QSharedMemory>
 #include <QFile>
@@ -23,19 +22,11 @@
 
 #ifdef Q_OS_WIN
 #pragma comment(lib, "user32.lib")
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #   ifdef _DEBUG
 #       pragma comment(lib, "qmyedit_qt6d.lib")
 #   else
 #       pragma comment(lib, "qmyedit_qt6.lib")
 #   endif
-#else
-#   ifdef _DEBUG
-#       pragma comment(lib, "qmyedit_qt5d.lib")
-#   else
-#       pragma comment(lib, "qmyedit_qt5.lib")
-#   endif
-#endif
 #include <qt_windows.h>
 const ULONG_PTR CUSTOM_TYPE = 10000;
 const ULONG_PTR OPEN_NOTEPAD_TYPE = 10001;
@@ -170,32 +161,16 @@ class MyApplication : public QApplication
 
 int main(int argc, char *argv[])
 {
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 14, 0))
 	QApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
-#elif (QT_VERSION >= QT_VERSION_CHECK(5, 6, 0))
-	#ifdef Q_OS_WIN
-		HDC hdc = CreateDC(L"display", NULL, NULL, NULL);
-		int ndpi = GetDeviceCaps(hdc, LOGPIXELSY);
-		qputenv("QT_SCALE_FACTOR", QString::number(ndpi / 96.0).toUtf8());
-	#endif // Q_OS_WIN
-#endif
-#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
-	QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
-#endif
 
 #ifdef Q_OS_MAC
     MyApplication a(argc, argv);
 #else
-#if defined(Q_OS_WIN) && (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
+#if defined(Q_OS_WIN)
 	qputenv("QT_QPA_PLATFORM", "windows:darkmode=0");
 #endif
 	QApplication a(argc, argv);
 	a.setWindowIcon(QIcon(":/icons/ndd.png"));
-#endif
-
-
-#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
-	a.setAttribute(Qt::AA_UseHighDpiPixmaps);
 #endif
 
 	//不能开启，开启后相对路径打开文件失败

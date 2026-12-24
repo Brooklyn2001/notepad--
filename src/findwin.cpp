@@ -2957,7 +2957,7 @@ void FindWin::slot_dirFindAll()
 		{
 			//格式是*.h:*.c:*.cpp类似的
 			QStringList typeList = fileExtType.split(":");
-			foreach (QString var, typeList)
+			for (const QString& var : typeList)
 			{
 				if (var.size() >= 3)
 				{
@@ -2983,7 +2983,7 @@ void FindWin::slot_dirFindAll()
 		{
 	
 			QStringList nameList = dirNames.split(":");
-			foreach(QString var, nameList)
+			for (const QString& var : nameList)
 			{
 				if (var.size() > 0)
 				{
@@ -3079,7 +3079,7 @@ void FindWin::slot_dirReplaceAll()
 		{
 			//格式是*.h:*.c:*.cpp类似的
 			QStringList typeList = fileExtType.split(":");
-			foreach(QString var, typeList)
+			for (const QString& var : typeList)
 			{
 				if (var.size() >= 3)
 				{
@@ -3104,7 +3104,7 @@ void FindWin::slot_dirReplaceAll()
 		{
 
 			QStringList nameList = dirNames.split(":");
-			foreach(QString var, nameList)
+			for (const QString& var : nameList)
 			{
 				if (var.size() > 0)
 				{

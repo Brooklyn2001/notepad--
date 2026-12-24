@@ -96,11 +96,6 @@ bool Setting::readSet(bool staticLoad)
         if (s_setting == nullptr)
         {
             s_setting = new QSettings(fileName, QSettings::IniFormat);
-            // §£ Qt6 QSettings::setIniCodec() §å§Õ§Ñ§Ý§×§ß ¡ª QSettings §Ó§ã§Ö§Ô§Õ§Ñ §â§Ñ§Ò§à§ä§Ñ§Ö§ä §Ó UTF-8.
-            // §£ Qt5 §Ó§í§Ù§í§Ó§Ñ§Ö§Þ setIniCodec("UTF-8") §ñ§Ó§ß§à §Õ§Ý§ñ §Ô§Ñ§â§Ñ§ß§ä§Ú§Ú §Ü§à§Õ§Ú§â§à§Ó§Ü§Ú.
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-            s_setting->setIniCodec("UTF-8");
-#endif
         }
         updateOptions();
     }
@@ -137,11 +132,6 @@ void Setting::on_save()
         QSettings qs(QSettings::IniFormat, QSettings::UserScope, settingDir);
         QString fileName = qs.fileName();
         s_setting = new QSettings(fileName, QSettings::IniFormat);
-        // §£ Qt6 QSettings::setIniCodec() §å§Õ§Ñ§Ý§×§ß ¡ª QSettings §Ó§ã§Ö§Ô§Õ§Ñ §â§Ñ§Ò§à§ä§Ñ§Ö§ä §Ó UTF-8.
-        // §£ Qt5 §Ó§í§Ù§í§Ó§Ñ§Ö§Þ setIniCodec("UTF-8") §ñ§Ó§ß§à §Õ§Ý§ñ §Ô§Ñ§â§Ñ§ß§ä§Ú§Ú §Ü§à§Õ§Ú§â§à§Ó§Ü§Ú.
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-        s_setting->setIniCodec("UTF-8");
-#endif
     }
 
     int v = 0;

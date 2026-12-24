@@ -20,37 +20,39 @@ Creating a free text editor requires support from users like you. If you'd like 
 
 ## Compilation
 
-**Qt6 (default in this fork):** the fork supports both Qt5 and Qt6; Qt6 is the
-default (`cmake/QtVersionSetup.cmake`, override with `-DQT_VERSION_MAJOR=5`).
-Required Qt6 modules: Core, Gui, Widgets, Concurrent, Network, PrintSupport,
-Xml, Sql, Core5Compat, LinguistTools. Use the CMake presets:
+**Qt6 only:** this fork builds with Qt6 (`cmake/QtVersionSetup.cmake`); the Qt5
+branch has been removed. Required Qt6 modules: Core, Gui, Widgets, Concurrent,
+Network, PrintSupport, Xml, Sql, LinguistTools (+ Test for unit tests).
+Core5Compat is no longer used; arbitrary encodings (CP1251/KOI8-R/GBK/…) require
+Qt6 built with ICU. Use the CMake presets:
 
 ```bash
 # Linux (Qt6 + Ninja)
 cmake --preset linux-x64-qt6
 cmake --build --preset linux-x64-qt6
+ctest --test-dir build-qt6   # encoding regression tests
 # Windows (MSVC 2022 + Qt6): windows-x64-qt6
 ```
 
 The vendored QScintilla 2.13.1 is patched in this fork to build with Qt6
-(via Qt6::Core5Compat). The Qt5 instructions below remain valid.
+(local patches, no Core5Compat).
 
-**CMake Toolchain Compilation Instructions (Qt5):**
+**CMake Toolchain Compilation Instructions (Qt6):**
 
 - Ubuntu/Debian
 
-1. Install compilation environment `sudo apt-get install g++ make cmake`
-1. Install qt tools and libraries `sudo apt-get install qtbase5-dev qt5-qmake qtbase5-dev-tools libqt5printsupport5 libqt5xmlpatterns5-dev `
-1. Configure `cmake -B build -DCMAKE_BUILD_TYPE=Release`
-1. Compile `cd build && make -j`
+1. Install compilation environment `sudo apt-get install g++ make cmake ninja-build`
+1. Install qt tools and libraries `sudo apt-get install qt6-base-dev qt6-base-dev-tools qt6-l10n-tools libqt6sql6-sqlite libicu-dev`
+1. Configure `cmake --preset linux-x64-qt6`
+1. Compile `cmake --build --preset linux-x64-qt6`
 1. Package `cpack`
 
 - ArchLinux
 
 1. Install compilation environment `sudo pacman -S gcc cmake make ninja`
-1. Install qt tools and libraries `sudo pacman -S qt5-tools qt5-base qt5-xmlpatterns `
-1. Configure `cmake -S . -Bbuild -GNinja -DCMAKE_BUILD_TYPE=Release  -DCMAKE_INSTALL_PREFIX=/usr -W no-dev`
-1. Compile `ninja -C build && ninja -C build install`
+1. Install qt tools and libraries `sudo pacman -S qt6-base qt6-tools icu`
+1. Configure `cmake --preset linux-x64-qt6`
+1. Compile `cmake --build --preset linux-x64-qt6`
 1. Package: use [AUR/notepad---git](https://aur.archlinux.org/packages/notepad---git) `yay -S notepad---git`
 1. Installation:
     - Pre-compiled package add [ArchLinuxCN/notepad---git](https://github.com/archlinuxcn/repo) mirror `yay -S archlinuxcn/notepad---git`

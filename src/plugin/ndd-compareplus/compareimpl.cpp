@@ -1,6 +1,7 @@
 #include "compareimpl.h"
 #include <algorithm>
 #include <functional>
+#include <utility>
 #include <vector>
 #include <string>
 #include <exception>
@@ -12,7 +13,7 @@
 #include <QMessageBox>
 #include <QStatusBar>
 #include <QTabWidget>
-#include <QTextCodec>
+#include <QStringDecoder>
 #include <QWidget>
 #include <QMenu>
 #include <QByteArray>
@@ -54,7 +55,7 @@ static QString normalizeLine(QString s, bool ignoreCase, bool ignoreEdgeSpace, b
 	{
 		QString out;
 		out.reserve(s.size());
-		for (const QChar c : qAsConst(s))
+		for (const QChar c : std::as_const(s))
 		{
 			if (!c.isSpace())
 				out.append(c);
@@ -87,32 +88,24 @@ static QString decodeFile(const QByteArray& raw)
 		return QString::fromUtf8(raw.constData() + 3, raw.size() - 3);
 	if (raw.startsWith("\xFF\xFE"))
 	{
-		if (QTextCodec* c = QTextCodec::codecForName("UTF-16LE"))
-			return c->toUnicode(raw.constData() + 2, raw.size() - 2);
+		QStringDecoder dec(QStringConverter::Utf16LE);
+		return dec(QByteArrayView(raw.constData() + 2, raw.size() - 2));
 	}
 	if (raw.startsWith("\xFE\xFF"))
 	{
-		if (QTextCodec* c = QTextCodec::codecForName("UTF-16BE"))
-			return c->toUnicode(raw.constData() + 2, raw.size() - 2);
+		QStringDecoder dec(QStringConverter::Utf16BE);
+		return dec(QByteArrayView(raw.constData() + 2, raw.size() - 2));
 	}
 
-	QTextCodec::ConverterState state;
-	if (QTextCodec* u8 = QTextCodec::codecForName("UTF-8"))
-	{
-		const QString s = u8->toUnicode(raw.constData(), raw.size(), &state);
-		if (state.invalidChars == 0)
-			return s;
-	}
-	else
-	{
-		return QString::fromUtf8(raw.constData(), raw.size());
-	}
+	QStringDecoder u8(QStringConverter::Utf8, QStringConverter::Flag::ConvertInvalidToNull);
+	const QString s = u8(QByteArrayView(raw.constData(), raw.size()));
+	if (!u8.hasError())
+		return s;
 
-	// Именно "System": codecForLocale() главное окно может подменить при сохранении файлов.
-	QTextCodec* sys = QTextCodec::codecForName("System");
-	if (sys == nullptr)
-		sys = QTextCodec::codecForLocale();
-	return sys != nullptr ? sys->toUnicode(raw) : QString::fromUtf8(raw.constData(), raw.size());
+	// Системная кодировка ОС (на русской Windows — Windows-1251). QStringConverter::System
+	// всегда берёт локаль ОС и не зависит от locale-кодека главного окна.
+	QStringDecoder sys(QStringConverter::System);
+	return sys(QByteArrayView(raw.constData(), raw.size()));
 }
 
 static void deleteAllMarkers(QsciScintilla* ed)

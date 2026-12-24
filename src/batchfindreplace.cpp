@@ -255,9 +255,6 @@ void BatchFindReplace::on_export()
 	if (!fileName.isEmpty())
 	{
 		QSettings setting(fileName, QSettings::IniFormat);
-		#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-		setting.setIniCodec("UTF-8");
-		#endif
 
 		int rowNums = ui.findReplaceTable->rowCount();
 
@@ -303,9 +300,6 @@ void BatchFindReplace::on_import()
 		QFileInfo fi(fileNameList[0]);
 
 		QSettings setting(fi.filePath(), QSettings::IniFormat);
-		#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-		setting.setIniCodec("UTF-8");
-		#endif
 
 		ui.findKeywordEdit->setPlainText(setting.value("find").toStringList().join(" "));
 		ui.replaceKeywordEdit->setPlainText(setting.value("replace").toStringList().join(" "));

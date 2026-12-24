@@ -76,19 +76,18 @@ Linux и macOS.
 **нативном C++/Qt** (NDD загружает только C++/Qt DLL через `pluginGl.h`).
 Анализирует EDI-стандарты **EDIFACT / X12**.
 
-## Сборка (CMake, Qt5/Qt6)
+## Сборка (CMake, Qt6)
 
 QScintilla собирается **из исходников** (`add_subdirectory(src/qscint)`) как
-статическая библиотека (`qmyedit_qt5.lib` / `libqmyedit_qt6.a`). Вендоренная
-QScintilla 2.13.1 адаптирована в этом форке для сборки под Qt6 (используется
-`Qt6::Core5Compat`); обновление до QScintilla 2.14+ возможно, но не требуется.
+статическая библиотека (`qmyedit_qt6.lib` / `libqmyedit_qt6.a`). Вендоренная
+QScintilla 2.13.1 адаптирована в этом форке для сборки под Qt6 (локальные правки,
+без Core5Compat); обновление до QScintilla 2.14+ возможно, но не требуется.
 
-Выбор версии Qt — `cmake/QtVersionSetup.cmake`, **Qt6 по умолчанию**
-(`-DQT_VERSION_MAJOR=5` для Qt5). Пресеты: `windows-x64` (Qt5), `windows-x64-qt6`,
-`linux-x64` (Qt5), `linux-x64-qt6`.
+Проект собирается **только под Qt6** (`cmake/QtVersionSetup.cmake`). Пресеты:
+`windows-x64`, `windows-x64-qt6`, `linux-x64`, `linux-x64-qt6` — все под Qt6.
 
 ```powershell
-# Windows x64 (MSVC 2022 + Qt 5.15.14); пресет задаёт CMAKE_PREFIX_PATH
+# Windows x64 (MSVC 2022 + Qt6); пресет задаёт CMAKE_PREFIX_PATH
 cmake --preset windows-x64
 cmake --build --preset windows-x64
 # или напрямую:
@@ -100,8 +99,9 @@ cmake --build build --config Release --target NotePad--
 cmake --preset linux-x64-qt6
 cmake --build --preset linux-x64-qt6
 # бинарник: build-qt6/NotePad--, плагины: build-qt6/bin/plugin/*.so
+# тесты кодировок: ctest --test-dir build-qt6
 ```
 
 Для Qt6 нужны модули: Core, Gui, Widgets, Concurrent, Network, PrintSupport,
-Xml, Sql, **Core5Compat**, LinguistTools. Для Qt5 — те же без Core5Compat,
-плюс XmlPatterns.
+Xml, Sql, LinguistTools (+ Test для тестов). Core5Compat не используется;
+для произвольных кодировок (CP1251/KOI8-R/GBK/…) Qt6 должен быть собран с ICU.

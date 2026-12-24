@@ -1,7 +1,77 @@
 ﻿#include "Encode.h"
-#include <QTextCodec>
+#include <QStringDecoder>
+#include <QStringEncoder>
 #include <uchardet.h>
 #include <QtDebug>
+
+namespace {
+
+// ConvertInvalidToNull обязателен: без него декодер молча подставляет U+FFFD
+// и hasError() не взводится на невалидных последовательностях.
+constexpr QStringConverter::Flags kDecFlags = QStringConverter::Flag::ConvertInvalidToNull;
+
+// Имя конвертера QStringConverter (требует ICU в Qt) для однобайтовых/азиатских кодировок.
+// nullptr — встроенные (Utf8/Utf16) или неизвестные кодировки.
+const char* converterName(CODE_ID code)
+{
+	switch (code)
+	{
+	case GBK:       return "GBK";
+	case EUC_JP:    return "EUC-JP";
+	case Shift_JIS: return "Shift-JIS";
+	case EUC_KR:    return "EUC-KR";
+	case KOI8_R:    return "KOI8-R";
+	case TSCII:     return "TSCII";
+	case TIS_620:   return "TIS-620";
+	case BIG5:      return "Big5-HKSCS";
+	case CP1251:    return "windows-1251";
+	case CP866:     return "IBM866";
+	case ISO8859_5: return "ISO-8859-5";
+	default:        return nullptr;
+	}
+}
+
+QStringDecoder makeDecoder(CODE_ID code)
+{
+	switch (code)
+	{
+	case UNICODE_LE: return QStringDecoder(QStringConverter::Utf16LE, kDecFlags);
+	case UNICODE_BE: return QStringDecoder(QStringConverter::Utf16BE, kDecFlags);
+	case UTF8_NOBOM:
+	case UTF8_BOM:   return QStringDecoder(QStringConverter::Utf8, kDecFlags);
+	default:
+		if (const char* name = converterName(code))
+			return QStringDecoder(name, kDecFlags);
+		return QStringDecoder(QStringConverter::Utf8, kDecFlags); // неизвестные — UTF-8 (прежнее поведение)
+	}
+}
+
+QStringEncoder makeEncoder(CODE_ID code)
+{
+	switch (code)
+	{
+	case UNICODE_LE: return QStringEncoder(QStringConverter::Utf16LE);
+	case UNICODE_BE: return QStringEncoder(QStringConverter::Utf16BE);
+	case UTF8_NOBOM:
+	case UTF8_BOM:   return QStringEncoder(QStringConverter::Utf8);
+	default:
+		if (const char* name = converterName(code))
+			return QStringEncoder(name);
+		return QStringEncoder(QStringConverter::Utf8);
+	}
+}
+
+// Декодирование целого буфера с проверкой валидности (аналог прежнего invalidChars > 0).
+bool decodeBytes(CODE_ID code, const char* p, int length, QString& out)
+{
+	QStringDecoder dec = makeDecoder(code);
+	if (!dec.isValid())
+		return false;
+	out = dec(QByteArrayView(p, length));
+	return !dec.hasError();
+}
+
+} // namespace
 
 /* 检查字符串编码的类。看了大量文献，结论如下：
 *如果是UTF BOM格式，或者UNICODE格式，其文件头部前几个字节（2-3）有一定的标识。由此标识直接按对应编码处理。
@@ -250,26 +320,12 @@ CODE_ID Encode::DetectEncode(const uchar* pBuffer, int length, int &skip)
 
 bool Encode::tranGbkToUNICODE(const char* pText, int length, QString &out)
 {
-	QTextCodec::ConverterState state;
-	
-	QTextCodec *codec = QTextCodec::codecForName("GBK");
-	out = codec->toUnicode((const char *)pText, length, &state);
-	if (state.invalidChars > 0) {
-		return false;
-	}
-	return true;
+	return decodeBytes(CODE_ID::GBK, pText, length, out);
 }
 
 bool Encode::tranUtf8ToUNICODE(const char* pText, int length, QString &out)
 {
-	QTextCodec::ConverterState state;
-
-	QTextCodec *codec = QTextCodec::codecForName("UTF-8");
-	out = codec->toUnicode((const char *)pText, length, &state);
-	if (state.invalidChars > 0) {
-		return false;
-	}
-	return true;
+	return decodeBytes(CODE_ID::UTF8_NOBOM, pText, length, out);
 }
 
 //与getCodeNameById类似，但是返回的是QT系统支持的编码的字符串名称
@@ -342,31 +398,17 @@ bool Encode::tranStrToUNICODE(CODE_ID code, const char* pText, int length, QStri
 		return false;
 	}
 
-	QTextCodec::ConverterState state;
-	QTextCodec *codec = nullptr;
+	return decodeBytes(code, pText, length, out);
+}
 
-	QString textCodeName = getQtCodecNameById(code);
-	if (textCodeName.isEmpty() || textCodeName == "unknown")
-	{
-		//对于其它非识别编码，统一转换为utf8。减去让用户选择的麻烦
-		//这里其实是有问题的。先这样简单处理
-		codec = QTextCodec::codecForName("UTF-8");
-	}
-	else
-	{
-		codec = QTextCodec::codecForName(textCodeName.toStdString().c_str());
-	}
-	
-	if (codec == nullptr)
-	{
-		return false;
-	}
-
-	out = codec->toUnicode((const char *)pText, length, &state);
-	if (state.invalidChars > 0) {
-		return false;
-	}
-	return true;
+// Кодирование QString в байты целевой кодировки. BOM НЕ добавляется — вызывающий код
+// пишет его явно через getEncodeStartFlagByte (единая политика для UTF8_BOM/UNICODE_LE/BE).
+QByteArray Encode::fromUnicode(CODE_ID code, const QString& text)
+{
+	QStringEncoder enc = makeEncoder(code);
+	if (!enc.isValid())
+		enc = QStringEncoder(QStringConverter::Utf8);
+	return enc(QStringView(text));
 }
 
 /* 这里其实是穷举字符串的字符编码；ASNI utf8。目前只检测GBK和utf8;其它语种没有穷举
@@ -376,10 +418,10 @@ bool Encode::tranStrToUNICODE(CODE_ID code, const char* pText, int length, QStri
 //这里是有限检查utf8的，如果出现gbk，说明一定不是utf8，因为utf8检查到错误码。
 CODE_ID Encode::CheckUnicodeWithoutBOM(const uchar* pText, int length)
 {
-	QTextCodec::ConverterState state;
-	QTextCodec *codec = QTextCodec::codecForName("UTF-8");
-	const QString text = codec->toUnicode((const char *)pText, length, &state);
-	if (state.invalidChars > 0) {
+	QStringDecoder u8(QStringConverter::Utf8, kDecFlags);
+	const QString text = u8(QByteArrayView(reinterpret_cast<const char*>(pText), length));
+	Q_UNUSED(text); // результат обязан материализоваться, иначе hasError() не взводится
+	if (u8.hasError()) {
 		/*不是UTF-8格式的文件，这里优先判断是不是UTF8，再判断是不是GBK；我们先做中文版；如果后续要做
 		*国际版，其实不应该只检查GBK，而是应该检查本地ASCI码，包括ascii码*/
 		//Приоритет статистического детектора (uchardet) над GBK: двухбайтовый GBK
@@ -391,10 +433,10 @@ CODE_ID Encode::CheckUnicodeWithoutBOM(const uchar* pText, int length)
 			return detected;
 		}
 
-		QTextCodec::ConverterState state1;
-		QTextCodec *codec1 = QTextCodec::codecForName("GBK");
-		codec1->toUnicode((const char *)pText, length, &state1);
-		if (state1.invalidChars > 0) {
+		QStringDecoder gbk = makeDecoder(CODE_ID::GBK);
+		const QString gbkText = gbk(QByteArrayView(reinterpret_cast<const char*>(pText), length));
+		Q_UNUSED(gbkText);
+		if (!gbk.isValid() || gbk.hasError()) {
 			return CODE_ID::ANSI;
 		}
 		else
@@ -408,10 +450,9 @@ CODE_ID Encode::CheckUnicodeWithoutBOM(const uchar* pText, int length)
 
 CODE_ID Encode::CheckUnicodeWithoutBOM(const uchar* pText, int length, QString &outUnicodeText)
 {
-	QTextCodec::ConverterState state;
-	QTextCodec *codec = QTextCodec::codecForName("UTF-8");
-	outUnicodeText = codec->toUnicode((const char *)pText, length, &state);
-	if (state.invalidChars > 0) {
+	QStringDecoder u8(QStringConverter::Utf8, kDecFlags);
+	outUnicodeText = u8(QByteArrayView(reinterpret_cast<const char*>(pText), length));
+	if (u8.hasError()) {
 		/*不是UTF-8格式的文件，这里优先判断是不是UTF8，再判断是不是GBK；我们先做中文版；如果后续要做
 		*国际版，其实不应该只检查GBK，而是因为检查本地ASCI码，包括ascii码*/
 		//Приоритет статистического детектора (uchardet) над GBK: двухбайтовый GBK
@@ -424,10 +465,9 @@ CODE_ID Encode::CheckUnicodeWithoutBOM(const uchar* pText, int length, QString &
 			return detected;
 		}
 
-		QTextCodec::ConverterState state1;
-		QTextCodec *codec1 = QTextCodec::codecForName("GBK");
-		QString gbkStr = codec1->toUnicode((const char *)pText, length, &state1);
-		if (state1.invalidChars > 0) {
+		QStringDecoder gbk = makeDecoder(CODE_ID::GBK);
+		QString gbkStr = gbk(QByteArrayView(reinterpret_cast<const char*>(pText), length));
+		if (!gbk.isValid() || gbk.hasError()) {
 			//如果也不是gbk，姑且按照utf8直接返回
 			return CODE_ID::ANSI;
 		}
@@ -456,10 +496,10 @@ bool Encode::CheckTextIsAllAscii(const uchar* pText, int length)
 
 bool Encode::isInvalidUtf8(const QByteArray& text)
 {
-	QTextCodec::ConverterState state;
-	QTextCodec *codec = QTextCodec::codecForName("UTF-8");
-	codec->toUnicode(text.constData(), text.size(), &state);
-	return state.invalidChars > 0;
+	QStringDecoder u8(QStringConverter::Utf8, kDecFlags);
+	const QString s = u8(QByteArrayView(text.constData(), text.size()));
+	Q_UNUSED(s);
+	return u8.hasError();
 }
 
 /* Определение кодировки по образцу через uchardet (вендоренный Mozilla universalchardet).

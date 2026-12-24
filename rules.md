@@ -5,18 +5,21 @@
 
 ## Сборка и проверка
 
-1. **Сохраняй совместимость Qt5 + Qt6.** Порт под Qt6 выполнен (22.12.2026), Qt6 —
-   версия по умолчанию; Qt5 (≥ 5.15) должен продолжать собираться. Qt6-only API
-   используй только под guard'ом `QT_VERSION` / `QT_VERSION_CHECK`; по умолчанию —
-   API, доступные в обеих версиях. Вендоренная QScintilla 2.13.1 собирается под Qt6
-   благодаря локальным правкам — не ломай их и не обновляй вендоренную QScintilla
-   без спроса.
+1. **Проект собирается только под Qt6** (решение пользователя от 23.12.2026). Qt5-ветка
+   и `QT_VERSION`-guard'ы удалены из кода приложения/плагинов; CMake и пресеты — Qt6-only.
+   Используй нативный Qt6 API (`QStringDecoder`/`QStringEncoder` вместо `QTextCodec`,
+   `std::as_const` вместо `qAsConst`, range-for вместо `foreach`). Зависимость
+   `Qt6::Core5Compat` удалена; для произвольных кодировок (CP1251/KOI8-R/GBK/…) нужен
+   Qt6, собранный с ICU. Вендоренная QScintilla 2.13.1 собирается под Qt6 благодаря
+   локальным правкам — не ломай их и не обновляй вендоренную QScintilla без спроса
+   (внутри неё допустимы остаточные `QT_VERSION`-guard'ы — это вендорный код).
 2. **Не включай `QSCINTILLA_DLL`** в `src/qscint/src/Qsci/qsciglobal.h` — это ломает
    статическую сборку QScintilla (`error C2491`).
 3. После переноса/правки компонентов сборки **обязательно прогоняй** доступный пресет:
    - Linux: `cmake --preset linux-x64-qt6` и `cmake --build --preset linux-x64-qt6`;
-   - Windows: `cmake --preset windows-x64` (Qt5) и/или `windows-x64-qt6`.
-   На Linux-машине Qt5 не установлен — Qt5-регрессия проверяется только на Windows.
+   - Windows: `cmake --preset windows-x64-qt6` (MSVC 2022 + Qt6).
+   Пресеты `windows-x64`/`linux-x64` также переведены на Qt6. Тесты кодировок:
+   `ctest --test-dir build-qt6` (таргет `test_cyrillic_encoding`).
 4. `qscintilla_ru.qm` обязателен в сборке (без него QScintilla-перевод не работает).
    И `.ts`, и `.qm` должны быть под контролем версий (`.qm` генерируется lrelease).
 

@@ -114,9 +114,6 @@ void LangExtSet::slot_save()
 
 	QString userLangFile = QString("notepad/tag_ext");
 	QSettings qs(QSettings::IniFormat, QSettings::UserScope, userLangFile);
-	#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-	qs.setIniCodec("UTF-8");
-	#endif
 
 	for (int i = 0; i < rowNums; ++i)
 	{
@@ -183,9 +180,6 @@ void LangExtSet::loadExtRelevanceToMagr()
 {
 	QString userLangFile = QString("notepad/tag_ext");//自定义语言中不能有.字符，否则可能有错，后续要检查
 	QSettings qs(QSettings::IniFormat, QSettings::UserScope, userLangFile);
-	#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-	qs.setIniCodec("UTF-8");
-	#endif
 
 	if (!QFile::exists(qs.fileName()))
 	{

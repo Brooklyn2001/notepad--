@@ -5,25 +5,12 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-# --- Выбор версии Qt (значение приходит из корневого CMakeLists.txt) ---
-if(NOT DEFINED QT_VERSION_MAJOR)
-    set(QT_VERSION_MAJOR 5 CACHE STRING "Major version of Qt to use (5 or 6)")
+# --- Поиск Qt (если ещё не найден в корне); проект только под Qt6 ---
+if(NOT TARGET Qt6::Core)
+    find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
 endif()
-
-# --- Поиск Qt (если ещё не найден в корне) ---
-if(QT_VERSION_MAJOR EQUAL 6)
-    if(NOT TARGET Qt6::Core)
-        find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Core5Compat)
-    endif()
-    set(NDD_XMLTOOL_QT_LIBS Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Core5Compat)
-    set(NDD_XMLTOOL_MIN_STD cxx_std_17)
-else()
-    if(NOT TARGET Qt5::Core)
-        find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets)
-    endif()
-    set(NDD_XMLTOOL_QT_LIBS Qt5::Core Qt5::Gui Qt5::Widgets)
-    set(NDD_XMLTOOL_MIN_STD cxx_std_17)  # QuickXml/SimpleXml требуют C++17
-endif()
+set(NDD_XMLTOOL_QT_LIBS Qt6::Core Qt6::Gui Qt6::Widgets)
+set(NDD_XMLTOOL_MIN_STD cxx_std_17)  # QuickXml/SimpleXml требуют C++17
 
 if(NOT DEFINED NDD_SOURCE_DIR)
     set(NDD_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/..")

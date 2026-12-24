@@ -20,11 +20,7 @@ Md5hash::Md5hash(QWidget *parent)
 	m_btGroup.addButton(ui.sha3RadioBt, 12);
 	m_btGroup.addButton(ui.kec256RadioBt, 8);
 
-#if (QT_VERSION <= QT_VERSION_CHECK(5,15,0))
-	connect(&m_btGroup, QOverload<int>::of(&QButtonGroup::buttonClicked), this, &Md5hash::on_methodIdChange);
-#else
 	connect(&m_btGroup, &QButtonGroup::idClicked, this, &Md5hash::on_methodIdChange);
-#endif
 
 	connect(ui.srcTextEdit,&QPlainTextEdit::textChanged,this,&Md5hash::on_hash);
 }

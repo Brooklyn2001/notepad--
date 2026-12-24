@@ -18,10 +18,9 @@ KEYWORDS="~amd64"
 
 # PrintSupport входит в qtbase (отдельного USE-флага нет);
 # sql+sqlite — драйвер QSQLITE для плагина ndd-edi;
-# qt5compat — QTextCodec и т.п. (Core5Compat), обязателен для сборки.
+# icu — QStringDecoder/QStringEncoder для произвольных кодировок (CP1251/KOI8-R/GBK/…).
 RDEPEND="
-	dev-qt/qtbase:6[X,concurrent,gui,network,sql,sqlite,widgets,xml]
-	dev-qt/qt5compat:6
+	dev-qt/qtbase:6[X,concurrent,gui,icu,network,sql,sqlite,widgets,xml]
 "
 DEPEND="${RDEPEND}"
 BDEPEND="

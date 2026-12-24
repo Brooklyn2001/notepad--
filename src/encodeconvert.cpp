@@ -11,7 +11,6 @@
 #include <QtConcurrent>
 #include <QInputDialog>
 #include <QDragEnterEvent>
-#include <QTextCodec>
 
 
 const int ITEM_CODE = Qt::UserRole + 1;
@@ -389,26 +388,17 @@ CODE_ID EncodeConvert::convertFileToCode(QString& filePath, CODE_ID srcCode, COD
 		//	file.write(codeFlag);
 		//}
 
-		//如果编码是已知如下类型，则后续保存其它行时，不修改编码格式，继续按照原编码进行保存
-		//前面已经设置过编码了，这里不需要再设置
-		if (dstCode == CODE_ID::UTF8_BOM)
+		// Явный BOM для UTF8_BOM/UNICODE_LE/BE: QStringEncoder BOM не добавляет
+		// (прежний toLocal8Bit добавлял его сам через глобальный locale-кодек).
+		QByteArray codeFlag = Encode::getEncodeStartFlagByte(dstCode);
+		if (!codeFlag.isEmpty())
 		{
-			//自动转换不会带UTF-8 BOM，所以自己要在前面写个BOM头。这是一个例外。需要手动写入头
-			//其他必然BL LE则不需要。
-			QByteArray codeFlag = Encode::getEncodeStartFlagByte(dstCode);
-
-			if (!codeFlag.isEmpty())
-			{
-				//先写入标识头
-				file.write(codeFlag);
-			}
+			file.write(codeFlag);
 		}
 
 		if (textOut.length() > 0)
 		{
-			//保存时注意编码问题。这个tolocal已经带了字符BOM头了。只要UTF8_BOM不会带
-			QByteArray t = textOut.toLocal8Bit();
-			file.write(textOut.toLocal8Bit());
+			file.write(Encode::fromUnicode(dstCode, textOut));
 		}
 	}
 
@@ -547,18 +537,14 @@ void EncodeConvert::slot_startConvert()
 	m_commitCmpFileNums = 0;
 	ui.logTextBrowser->clear();
 
-	//如果编码是已知如下类型，则后续保存其它行时，不修改编码格式，继续按照原编码进行保存
-
+	// Кодировка назначения передаётся в convertFileToCode явно; глобальный locale-кодек
+	// больше не используется (это также устраняло гонку с QtConcurrent-воркерами).
 	QString destCodeName = Encode::getQtCodecNameById(dstCode);
 	if (destCodeName.isEmpty() || destCodeName == "unknown")
 	{
 		//这里永远不会走。因为界面上不会有未知选项
 		assert(false);
 		return;
-	}
-	else
-	{
-		QTextCodec::setCodecForLocale(QTextCodec::codecForName(destCodeName.toStdString().c_str()));
 	}
 
 	ui.selectFileBt->setEnabled(false);

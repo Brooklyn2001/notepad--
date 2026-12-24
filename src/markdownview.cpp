@@ -107,17 +107,8 @@ MarkdownView::~MarkdownView()
 
 void MarkdownView::viewMarkdown(QString& text)
 {
-#if (QT_VERSION < QT_VERSION_CHECK(5, 14, 0))
-	QString tips = QString(
-			"NOTE: Your Qt version is lower than 5.14, so you can't preview Markdown for the time being."
-			"\n"
-			"\n"
-			"%1").arg(text);
-	ui.textEdit->setPlainText(tips);
-#else
 	ui.textEdit->document()->setDefaultStyleSheet(buildPreviewCss(ui.textEdit));
 	ui.textEdit->setMarkdown(text);
-#endif
 }
 
 // 以 HTML 呈现：内容由自研渲染器 MdRenderer 生成

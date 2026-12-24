@@ -42,9 +42,8 @@
 #include <QFileDialog>
 #include <QDebug>
 #include <QTabBar>
-#include <QVariant> 
-#include <QTextCodec>
-#include <QMessageBox> 
+#include <QVariant>
+#include <QMessageBox>
 #include <QToolButton>
 #include <qsciscintilla.h>
 #include <QDockWidget>
@@ -57,10 +56,6 @@
 #include <QMimeDatabase>
 #include <QDateTime>
 #include <QShortcut>
-#if defined(Q_OS_WIN) && (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
-#include <QXmlQuery>
-#include <QXmlFormatter>
-#endif
 #include <QBuffer>
 #include <QXmlStreamReader>
 #include <QJsonObject>
@@ -558,9 +553,6 @@ void initFileTypeLangMap()
 		//把新语言tagName,和关联ext单独存放起来ext_tag.ini。只读取一个文件就能获取所有，避免遍历慢
 		QString extsFile = QString("notepad/userlang/ext_tag");//ext_tag是存在所有tag ext的文件
 		QSettings qs(QSettings::IniFormat, QSettings::UserScope, extsFile);
-		#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-		qs.setIniCodec("UTF-8");
-		#endif
 
 		QStringList keys = qs.allKeys();
 		//LangType lexId = L_USER_TXT;
@@ -574,12 +566,10 @@ void initFileTypeLangMap()
 
 			QStringList exts = qs.value(tagName).toStringList();
 			lexerId = (LangType)exts.takeLast().toInt(&ok);
-			QString ext;
 			if (ok)
 			{
-				foreach(ext, exts)
+				for (const QString& ext : exts)
 				{
-
 					ExtLexerManager::getInstance()->addNewExtType(ext, lexerId, tagName);
 				}
 			}
@@ -5610,55 +5600,37 @@ bool  CCNotePad::saveFile(QString fileName, ScintillaEditView* pEdit, bool isBak
 
 	CODE_ID dstCode = static_cast<CODE_ID>(pEdit->property(Edit_Text_Code).toInt());
 
-	//如果编码是已知如下类型，则后续保存其它行时，不修改编码格式，继续按照原编码进行保存
-	if (dstCode == CODE_ID::UNICODE_BE)
+	// Сохраняем в исходной кодировке для известного набора; прочие/нераспознанные — UTF-8
+	// (прежнее поведение). Глобальный locale-кодек больше не подменяется.
+	CODE_ID saveCode = dstCode;
+	switch (dstCode)
 	{
-		QTextCodec::setCodecForLocale(QTextCodec::codecForName("UTF-16BE"));
-	}
-	else if (dstCode == CODE_ID::UNICODE_LE)
-	{
-		QTextCodec::setCodecForLocale(QTextCodec::codecForName("UTF-16LE"));
-	}
-	else if (dstCode == CODE_ID::UTF8_BOM)
-	{
-		QTextCodec::setCodecForLocale(QTextCodec::codecForName("UTF-8"));
-
-		//自动转换不会带UTF-8 BOM，所以自己要在前面写个BOM头。这是一个例外。需要手动写入头
-		//其他编码BL LE则不需要。
-		QByteArray codeFlag = Encode::getEncodeStartFlagByte(dstCode);
-
-		if (!codeFlag.isEmpty())
-		{
-			//先写入标识头
-			file.write(codeFlag);
-		}
-	}
-	else if (dstCode == CODE_ID::GBK)
-	{
-		QTextCodec::setCodecForLocale(QTextCodec::codecForName("GBK"));
-	}
-	else if (dstCode == CODE_ID::BIG5)
-	{
-		QTextCodec::setCodecForLocale(QTextCodec::codecForName("BIG5-HKSCS"));
-	}
-	else if (dstCode == CODE_ID::CP1251 || dstCode == CODE_ID::CP866 || dstCode == CODE_ID::KOI8_R || dstCode == CODE_ID::ISO8859_5)
-	{
-		//Кириллические однобайтовые кодировки сохраняем в той же кодировке, в которой файл был открыт
-		QTextCodec* cyrCodec = QTextCodec::codecForName(Encode::getQtCodecNameById(dstCode).toLatin1());
-		QTextCodec::setCodecForLocale(cyrCodec != nullptr ? cyrCodec : QTextCodec::codecForName("UTF-8"));
-	}
-	else
-	{
-		//对于其它非识别编码，统一转换为utf8。减去让用户选择的麻烦
-		QTextCodec::setCodecForLocale(QTextCodec::codecForName("UTF-8"));
+	case CODE_ID::UNICODE_BE:
+	case CODE_ID::UNICODE_LE:
+	case CODE_ID::UTF8_BOM:
+	case CODE_ID::GBK:
+	case CODE_ID::BIG5:
+	case CODE_ID::CP1251:
+	case CODE_ID::CP866:
+	case CODE_ID::KOI8_R:
+	case CODE_ID::ISO8859_5:
+		break;
+	default:
+		saveCode = CODE_ID::UTF8_NOBOM;
+		break;
 	}
 
+	// Явный BOM для UTF8_BOM/UNICODE_LE/BE: QStringEncoder BOM не добавляет
+	// (прежний toLocal8Bit добавлял его сам через глобальный locale-кодек).
+	QByteArray codeFlag = Encode::getEncodeStartFlagByte(dstCode);
+	if (!codeFlag.isEmpty())
+	{
+		file.write(codeFlag);
+	}
 
 	if (textOut.length() > 0)
 	{
-		//保存时注意编码问题。这个tolocal已经带了字符BOM头了。只有UTF8_BOM不会带，其他BE LE都会带
-		QByteArray t = textOut.toLocal8Bit();
-		file.write(textOut.toLocal8Bit());
+		file.write(Encode::fromUnicode(saveCode, textOut));
 	}
 	file.close();
 	return true;
@@ -6396,9 +6368,6 @@ void CCNotePad::closeAllFileStatic()
 {
 	QString tempFileList = QString("notepad/temp/list");
 	QSettings qs(QSettings::IniFormat, QSettings::UserScope, tempFileList);
-	#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-	qs.setIniCodec("UTF-8");
-	#endif
 	QString qsSavePath = qs.fileName();
 	QFileInfo fi(qsSavePath);
 	QDir saveDir = fi.dir();
@@ -7085,9 +7054,6 @@ int CCNotePad::initFindWindow(FindTabIndex type)
 			//从历史查找记录文件中加载
 			QString searchHistory = QString("notepad/searchHistory");//历史查找记录
 			QSettings qs(QSettings::IniFormat, QSettings::UserScope, searchHistory);
-			#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-			qs.setIniCodec("UTF-8");
-			#endif
 
 			if (qs.contains("keys"))
 			{
@@ -7203,9 +7169,6 @@ void CCNotePad::slot_saveSearchHistory()
 	//从历史查找记录文件中加载
 	QString searchHistory = QString("notepad/searchHistory");//历史查找记录
 	QSettings qs(QSettings::IniFormat, QSettings::UserScope, searchHistory);
-	#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-	qs.setIniCodec("UTF-8");
-	#endif
 
 	if (s_findHistroy.count() > 15)
 	{
@@ -8430,11 +8393,7 @@ bool CCNotePad::nativeOpenfile(QString openFilePath)
 	this->activateWindow();
 	return true;
 }
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 bool CCNotePad::nativeEvent(const QByteArray & eventType, void * message, qintptr * result)
-#else
-bool CCNotePad::nativeEvent(const QByteArray & eventType, void * message, long * result)
-#endif
 {
 	MSG *param = static_cast<MSG *>(message);
 
@@ -9013,9 +8972,6 @@ int CCNotePad::restoreLastFiles()
 
 	QString tempFileList = QString("notepad/temp/list");
 	QSettings qs(QSettings::IniFormat, QSettings::UserScope, tempFileList);
-	#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-	qs.setIniCodec("UTF-8");
-	#endif
 
 	QStringList fileList = qs.allKeys();
 	//从小到大排序一下。这里是按照ASCII排序，不得行。
@@ -9029,10 +8985,9 @@ int CCNotePad::restoreLastFiles()
 		return a < b;
 		});
 
-	int key;
 	QString value;
 
-	foreach(key, fileIdList)
+	for (int key : fileIdList)
 	{
 		value = qs.value(QString::number(key)).toString();
 		if (!value.isEmpty())

@@ -8,15 +8,15 @@
   "configurePresets": [
     {
       "name": "windows-x64",
-      "displayName": "Windows x64 (Qt 5 MSVC 2022)",
-      "description": "Configure for x64 with MSVC (Visual Studio 17 2022) and Qt 5",
+      "displayName": "Windows x64 (Qt 6 MSVC 2022)",
+      "description": "Configure for x64 with MSVC (Visual Studio 17 2022) and Qt 6",
       "generator": "Visual Studio 17 2022",
       "architecture": "x64",
       "binaryDir": "${sourceDir}/build",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "PLUGIN_EN": "OFF",
-        "QT_VERSION_MAJOR": "5"
+        "QT_VERSION_MAJOR": "6"
       }
     },
     {
@@ -34,14 +34,14 @@
     },
     {
       "name": "linux-x64",
-      "displayName": "Linux x64 (Qt 5 + Ninja)",
-      "description": "Configure for x64 on Linux using Ninja and Qt 5",
+      "displayName": "Linux x64 (Qt 6 + Ninja)",
+      "description": "Configure for x64 on Linux using Ninja and Qt 6",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "PLUGIN_EN": "OFF",
-        "QT_VERSION_MAJOR": "5"
+        "QT_VERSION_MAJOR": "6"
       }
     },
     {

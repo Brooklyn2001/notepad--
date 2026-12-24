@@ -1,5 +1,36 @@
 # Журнал изменений Ndd
 
+## Ndd V2.0.0 — дополнение 23.12.2026 (отказ от Core5Compat, Qt6-only)
+
+### Функции:
+1. Удалена зависимость `Qt6::Core5Compat` из приложения, QScintilla и всех плагинов.
+   `QTextCodec` заменён на нативные `QStringDecoder`/`QStringEncoder` (Qt6); для
+   произвольных кодировок (CP1251/KOI8-R/CP866/ISO-8859-5/GBK/Big5/EUC-JP/…) требуется
+   Qt6 с ICU
+2. Проект переведён на Qt6-only: удалены Qt5-ветка CMake и `QT_VERSION`-guard'ы в коде
+   приложения/плагинов; пресеты `windows-x64`/`linux-x64` переведены на Qt6
+3. Добавлены регрессионные тесты кодировок (`tests/test_cyrillic_encoding.cpp`,
+   QTest + CTest, таргет `test_cyrillic_encoding`, опция `BUILD_TESTING`): BOM/UTF-16,
+   CP1251/KOI8-R/CP866/ISO-8859-5/GBK/UTF-8, короткие строки, round-trip и BOM-политика
+   сохранения. ПРОПИСНЫЕ CP1251 помечены как ожидаемый провал (тай-брейкер не реализован)
+
+### Исправления:
+1. Устранён глобальный `QTextCodec::setCodecForLocale` в сохранении файлов
+   (`ccnotepad.cpp`) и пакетной конвертации (`encodeconvert.cpp`) — кодировка назначения
+   теперь передаётся явно через `Encode::fromUnicode`; это также убирает гонку
+   глобального locale-кодека с QtConcurrent-воркерами
+2. BOM при сохранении UTF-8/UTF-16 пишется явно (`getEncodeStartFlagByte`), а не
+   полагается на побочный эффект `toLocal8Bit`
+3. `ndd-compareplus`: `decodeFile` переведён на `QStringDecoder` (Utf16/Utf8/System)
+
+### Улучшения:
+1. `foreach` → range-for, `qAsConst` → `std::as_const`; удалены мёртвые Qt5-guard'ы
+   `setIniCodec`, HiDPI-атрибуты и Qt5-ветки `nativeEvent`/`QButtonGroup`/Markdown
+2. Gentoo-ebuild: убран `dev-qt/qt5compat:6`, добавлен USE `icu` для `dev-qt/qtbase`;
+   deb-пакет больше не зависит от `libqt6core5compat6`
+
+---
+
 ## Ndd V2.0.0 — дополнение 22.12.2026 (порт под Qt6)
 
 ### Функции:

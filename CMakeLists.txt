@@ -19,17 +19,15 @@ list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
 include(QtVersionSetup)
 
 # --- Генерация .qm из .ts ---
-if(QT_VERSION_MAJOR EQUAL 6 AND TARGET Qt6::lrelease)
+if(TARGET Qt6::lrelease)
     get_target_property(LRELEASE_EXECUTABLE Qt6::lrelease IMPORTED_LOCATION)
 endif()
 if(NOT LRELEASE_EXECUTABLE)
-    if(QT_VERSION_MAJOR EQUAL 6 AND Qt6Core_DIR)
+    if(Qt6Core_DIR)
         get_filename_component(QT_INSTALL_ROOT "${Qt6Core_DIR}/../../.." ABSOLUTE)
-    elseif(Qt5Core_DIR)
-        get_filename_component(QT_INSTALL_ROOT "${Qt5Core_DIR}/../../.." ABSOLUTE)
     endif()
     find_program(LRELEASE_EXECUTABLE
-        NAMES lrelease lrelease-qt5 lrelease-qt6
+        NAMES lrelease lrelease-qt6
         HINTS "${QT_INSTALL_ROOT}/bin")
 endif()
 
@@ -101,6 +99,13 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 target_compile_features(${PROJECT_NAME} PRIVATE ${NDD_QT_MIN_STD})
 target_link_libraries(${PROJECT_NAME} PRIVATE qscint uchardet ${NDD_QT_LIBS})
 
+# --- Тесты (QTest + CTest) ---
+option(BUILD_TESTING "Build unit tests" ON)
+if(BUILD_TESTING)
+    enable_testing()
+    add_subdirectory(${PROJECT_SOURCE_DIR}/tests)
+endif()
+
 # --- Установка и CPack ---
 if(CMAKE_HOST_UNIX)
     install(TARGETS ${PROJECT_NAME} DESTINATION "bin")
@@ -136,28 +141,19 @@ elseif(CMAKE_HOST_WIN32)
             endif()
         endif()
     endif()
-    # windeployqt
-    if(QT_VERSION_MAJOR EQUAL 6)
-        if(TARGET Qt6::qmake)
-            get_target_property(_qmake_exe Qt6::qmake IMPORTED_LOCATION)
-        else()
-            find_program(_qmake_exe NAMES qmake6 qmake-qt6 HINTS "${QT_INSTALL_ROOT}/bin")
-        endif()
-        if(_qmake_exe)
-            get_filename_component(_qt_bin_dir "${_qmake_exe}" DIRECTORY)
-            get_filename_component(_qt_root   "${_qt_bin_dir}/.." ABSOLUTE)
-        endif()
-        find_program(WINDEPLOYQT_EXECUTABLE
-            NAMES windeployqt-qt6 windeployqt6 windeployqt
-            HINTS "${_qt_bin_dir}")
+    # windeployqt (Qt6)
+    if(TARGET Qt6::qmake)
+        get_target_property(_qmake_exe Qt6::qmake IMPORTED_LOCATION)
     else()
-        if(TARGET Qt5::qmake)
-            get_target_property(_qmake_exe Qt5::qmake IMPORTED_LOCATION)
-            get_filename_component(_qt_bin_dir "${_qmake_exe}" DIRECTORY)
-            get_filename_component(_qt_root   "${_qt_bin_dir}/.." ABSOLUTE)
-            set(WINDEPLOYQT_EXECUTABLE "${_qt_bin_dir}/windeployqt.exe")
-        endif()
+        find_program(_qmake_exe NAMES qmake6 qmake-qt6 HINTS "${QT_INSTALL_ROOT}/bin")
     endif()
+    if(_qmake_exe)
+        get_filename_component(_qt_bin_dir "${_qmake_exe}" DIRECTORY)
+        get_filename_component(_qt_root   "${_qt_bin_dir}/.." ABSOLUTE)
+    endif()
+    find_program(WINDEPLOYQT_EXECUTABLE
+        NAMES windeployqt-qt6 windeployqt6 windeployqt
+        HINTS "${_qt_bin_dir}")
 
     if(WINDEPLOYQT_EXECUTABLE AND EXISTS "${WINDEPLOYQT_EXECUTABLE}")
         install(CODE "
@@ -178,11 +174,7 @@ elseif(CMAKE_HOST_WIN32)
     endif()
 
     # ndd-edi: QtSql + qsqlite
-    if(QT_VERSION_MAJOR EQUAL 6)
-        set(_SQL_DLL_NAME "Qt6Sql.dll")
-    else()
-        set(_SQL_DLL_NAME "Qt5Sql.dll")
-    endif()
+    set(_SQL_DLL_NAME "Qt6Sql.dll")
     set(_SQL_DRV_NAME "qsqlite.dll")
 
     if(EXISTS "${_qt_bin_dir}/${_SQL_DLL_NAME}")
