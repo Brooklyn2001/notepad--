@@ -1,3 +1,32 @@
+v2.14.1 7th June 2023
+  - Bug fixes.
+
+v2.14.0 24th April 2023
+  - Added the QsciLexerAsm, QsciLexerMASM and QsciLexerNASM classes.
+  - Added the QsciLexerHex, QsciLexerIntelHex, QsciLexerSRec and
+    QsciLexerTekHex classes.
+  - Bug fixes.
+
+v2.13.4 6th December 2022
+  - Added the .api files for Python v3.10 and v3.11.
+  - Bug fixes.
+
+v2.13.3 25th April 2022
+  - Bug fixes.
+
+v2.13.2 15th March 2022
+  - Bug fixes that only affect iOS.
+
+v2.13.1 12th October 2021
+  - Documented how to build for multiple architectures on macOS.
+  - Bug fixes.
+
+v2.13.0 13th June 2021
+  - Added the QsciPrinter::printRange() overload that uses a supplied QPainter
+    to render the pages.
+  - Improved the appearence of the auto-completion popup.
+  - Bug fixes.
+
 v2.12.1 4th March 2021
   - Packaging bug fixes.
 

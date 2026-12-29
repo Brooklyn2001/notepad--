@@ -2,13 +2,17 @@
 
 Документ содержит сводные рекомендации по локализации, автоопределению кириллических кодировок, модульному тестированию, технической модернизации (Qt6 / C++17) и расширению функциональности форка **Notepad--**, ориентированного на русскоязычную аудиторию и современные системы Linux (включая Gentoo) / Windows.
 
-**Статус актуализирован: 22.12.2026.** Документ локальный (в репозиторий не коммитится).
+**Статус актуализирован: 26.12.2026.** Документ локальный (в репозиторий не коммитится).
 
 ---
 
 ## 0. Выполнено (сводка на 22.12.2026)
 
-* ✅ **Порт под Qt6** (Qt 6.11.3, Gentoo, GCC 16): Qt6 — версия по умолчанию, Qt5 сохранён как опция (`QT_VERSION`-guard'ы). Собраны и проверены запуском приложение, qscint и все 4 плагина.
+* ✅ **Qt6-only** (23.12.2026): Qt5-ветка CMake и `QT_VERSION`-guard'ы приложения/плагинов удалены, пресеты без суффикса переведены на Qt6. Сборка и запуск проверены на Linux (Qt 6.11.3, GCC 16, CMake 4.3.5): приложение, qscint и все 4 плагина собираются и грузятся.
+* ✅ **Отказ от `Qt6::Core5Compat`** (23.12.2026): `QTextCodec` заменён на `QStringDecoder`/`QStringEncoder`, убран глобальный `setCodecForLocale` (кодировка назначения передаётся явно через `Encode::fromUnicode`); для произвольных кодировок нужен Qt6 с ICU.
+* ✅ **Регрессионные тесты кодировок** (23.12.2026): `tests/test_cyrillic_encoding.cpp`, QTest + CTest, таргет `test_cyrillic_encoding` (подробности — §3).
+* ✅ **Частичный бэкпорт QScintilla 2.14.1** (24.12.2026): метка версии + лексеры HEX/SREC/TEKHEX; ядро Scintilla осталось старым (см. §4).
+* ✅ **Исправления Windows**: рендеринг шрифта меню, иконка, тёмный режим меню, Qt6-сборка.
 * ✅ **Релиз 2.0.0**: тег `v2.0.0`, упаковка (Windows NSIS / Linux deb / Gentoo ebuild в оверлее `brooklyn`), справочник `NppEdiAnalyzer.db` ставится рядом с плагином на всех платформах.
 * ✅ **Автоопределение кодировок через uchardet** вместо `guessCyrillicCode()` (подробности и остатки — §2).
 * ✅ **Плагин ndd-edi**: исправлено меню (`m_menuType=1` + `m_rootMenu`, как jstool/xmltool).
@@ -52,31 +56,17 @@
 
 ---
 
-## 3. Модульное тестирование (`QTest` + `CTest`) — не начато
+## 3. Модульное тестирование (`QTest` + `CTest`) — ✅ реализовано 23.12.2026
 
-Для предотвращения регрессий добавить автотесты. Проверка uchardet-интеграции 22.12.2026 делалась временным harness'ом (не сохранён в репозитории) — сценарии ниже переносятся в постоянные тесты.
+Постоянные регрессионные тесты кодировок перенесены из временного harness'а в репозиторий: `tests/test_cyrillic_encoding.cpp` (315 строк), таргет `test_cyrillic_encoding`, опция `BUILD_TESTING` (по умолчанию ON), запуск `ctest --test-dir build-qt6`. Покрытие остального приложения отсутствует — расширение покрытия остаётся открытой задачей.
 
-### Подключение в `CMakeLists.txt` (адаптировать под dual-Qt!)
-Исходный snippet с жёстким `find_package(Qt6 ...)` **сломает Qt5-ветку**. Использовать существующий `cmake/QtVersionSetup.cmake`:
+### Подключение в `CMakeLists.txt` (актуально для Qt6-only)
+Реальная реализация — в `tests/CMakeLists.txt` (подключается из корневого CMakeLists
+при `BUILD_TESTING`): таргет `test_cyrillic_encoding` линкует `src/Encode.cpp` и готовые
+таргеты `qscint`/`uchardet` (их PUBLIC-инклюды нужны `rcglobal.h`, тянущему `qscilexer.h`),
+плюс `Qt6::Core/Gui/Widgets/Test`.
 
-```cmake
-option(BUILD_TESTING "Build unit tests" ON)
-if(BUILD_TESTING)
-    enable_testing()
-    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Test)
-    add_executable(test_cyrillic_encoding
-        tests/test_cyrillic_encoding.cpp
-        src/Encode.cpp
-    )
-    set_target_properties(test_cyrillic_encoding PROPERTIES AUTOMOC ON)
-    target_include_directories(test_cyrillic_encoding PRIVATE src src/uchardet)
-    target_link_libraries(test_cyrillic_encoding PRIVATE
-        uchardet Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test ${NDD_QT_LIBS})
-    add_test(NAME CyrillicEncodingTest COMMAND test_cyrillic_encoding)
-endif()
-```
-
-### Обязательные тестовые сценарии (`tests/test_cyrillic_encoding.cpp`)
+### Покрытые тестовыми сценариями случаи (`tests/test_cyrillic_encoding.cpp`)
 Целить в реальные точки входа: BOM/UTF-16 обрабатываются `DetectEncode`/`getTextFileEncodeType`, а не `CheckUnicodeWithoutBOM`.
 * Пустой файл и чистый `ASCII` (→ `UTF8_NOBOM`, чтобы ввод кириллицы сохранялся в UTF-8).
 * `UTF-8` без BOM и с BOM, `UTF-16LE` / `UTF-16BE` (через `DetectEncode` / `getTextFileEncodeType`).
@@ -93,9 +83,9 @@ endif()
 ## 4. Техническая модернизация (Qt6, C++ и инфраструктура)
 
 ### Кодовая база и зависимости
-* ~~**Порт под Qt6 / C++17.**~~ ✅ Выполнено 22.12.2026 (см. §0). Qt5-регрессия проверяется только на Windows (на Linux-машине Qt5 не установлен).
-* **Постепенный отказ от `Qt6::Core5Compat`.** Заменить `QTextCodec` на нативный `QStringDecoder` / `QStringEncoder` (Qt6) или ICU. **Сложность выше механической замены:** `QTextCodec::setCodecForLocale` (используется в `ccnotepad.cpp`/`encodeconvert.cpp`) влияет на `toLocal8Bit`/`QFile` по всему приложению и не имеет прямого аналога. Делать только после тестового покрытия кодировок (§3).
-* **Обновление QScintilla.** Вендорная 2.13.1 уже собирается под Qt6 (локальные правки), обновление до 2.14+ больше не блокирует Qt6, но нужно для современных лексеров. **Обязательно сохранить кастомный EDIFACT-лексер форка и русские переводы QScintilla** — в upstream их нет. Опция `-DUSE_SYSTEM_QSCINTILLA=ON` (Gentoo `x11-libs/qscintilla`) упрётся в отсутствие EDIFACT-лексера в системном пакете.
+* ~~**Порт под Qt6 / C++17.**~~ ✅ Выполнено 22.12.2026 и доведён до **Qt6-only** 23.12.2026 (Qt5 удалён полностью, см. §0).
+* ~~**Отказ от `Qt6::Core5Compat`.**~~ ✅ Выполнено 23.12.2026 (см. §0). Нюанс `setCodecForLocale` решён явной передачей кодировки через `Encode::fromUnicode`.
+* **Обновление QScintilla — частично ✅ (24.12.2026).** Метка версии поднята до 2.14.1, бэкпортированы лексеры HEX/SREC/TEKHEX (с регистрацией в `scintillaeditview.cpp`), отключён `assert` в `LexAccessor.h`. Полная замена вендорного дерева на апстрим 2.14.x **не выполнялась** — ядро Scintilla осталось старым (2.13.1-эра). Остаётся: полный апдейт (с сохранением русских переводов QScintilla и регистрации `setLexerTag`), затем лексеры Lexilla. EDIFACT-лексер (`QsciLexerEDIFACT`) — апстримовый и есть в системных пакетах QScintilla; отдельно сохранять не нужно. Опция `-DUSE_SYSTEM_QSCINTILLA=ON` (Gentoo `x11-libs/qscintilla`) по-прежнему упрётся в отсутствие русского перевода и локальных правок форка.
 * **Лексеры Lexilla (TOML, Dockerfile, Nix, Zig, GDScript, свежий C++):** не «безболезненный перенос» — Lexilla рассчитана на Scintilla 5.x (`ILexer`/`LexAccessor`), в форке старый Scintilla с `LexerModule`-интерфейсом. Каждый лексер = адаптация glue + обёртка `QsciLexer*` + интеграция в `LangType`/styleset. Делать после обновления QScintilla/Scintilla.
 * **Статический анализ.** Включить `clang-tidy`, исправить предупреждения GCC/Clang/MSVC (при порте устранены ошибки, ~31 предупреждение осталось, в основном вендорная Scintilla + 2 `nodiscard`).
 
@@ -136,12 +126,12 @@ endif()
 
 ---
 
-## 6. Дорожная карта по приоритетам (статус на 22.12.2026)
+## 6. Дорожная карта по приоритетам (статус на 26.12.2026)
 
 | Приоритет | Задача | Статус / результат |
 | :--- | :--- | :--- |
-| **1 (Критично)** | Кириллица не должна открываться как GBK | ✅ **Сделано через uchardet** (§2). Остатки: тесты QTest (§3), решение по fallback Б.2, тай-брейкер ПРОПИСНЫХ CP1251 |
+| **1 (Критично)** | Кириллица не должна открываться как GBK | ✅ **Сделано через uchardet** (§2). Тесты QTest ✅ (§3). Остатки: решение по fallback Б.2, тай-брейкер ПРОПИСНЫХ CP1251 |
 | **2 (Высокий)** | Вычитка `realcompare_ru.ts` по эталону `russian.xml` (NPP), очистка UI от китайских строк/ссылок, проверка «ANSI» | Не начато — следующий шаг |
 | **3 (Средний)** | Line Operations (сортировки/дубликаты/пустые строки) + периодический бэкап сессий | Не начато; компактно, высокая повседневная ценность |
 | **4 (Средний)** | Порядок в корне + GitHub Actions; Smart Highlighting; конвертер недостающих тем | Не начато |
-| **5 (Низкий)** | Обновление QScintilla (с сохранением EDIFACT-лексера) → лексеры Lexilla; уход от Core5Compat; Function List; мультикурсор | Не начато; крупные задачи, делать после тестового покрытия |
+| **5 (Низкий)** | Полное обновление QScintilla → лексеры Lexilla; Function List; мультикурсор | QScintilla частично (метка 2.14.1 + бэкпорт лексеров 24.12.2026); остальное не начато |

@@ -152,6 +152,38 @@
        </widget>
       </item>
       <item>
+       <widget class="QLabel" name="uiSkinLabel">
+        <property name="text">
+         <string>UI Skin:</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QComboBox" name="uiSkinCbox">
+        <property name="minimumSize">
+         <size>
+          <width>120</width>
+          <height>0</height>
+         </size>
+        </property>
+        <item>
+         <property name="text">
+          <string>Follow scheme</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Light</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Dark</string>
+         </property>
+        </item>
+       </widget>
+      </item>
+      <item>
        <widget class="QLabel" name="curThemes">
         <property name="text">
          <string>TextLabel</string>
@@ -866,6 +898,22 @@
    </hints>
   </connection>
   <connection>
+   <sender>uiSkinCbox</sender>
+   <signal>currentIndexChanged(int)</signal>
+   <receiver>QtLangSetClass</receiver>
+   <slot>on_uiSkinChange(int)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>430</x>
+     <y>55</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>390</x>
+     <y>635</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
    <sender>pushButton</sender>
    <signal>clicked()</signal>
    <receiver>QtLangSetClass</receiver>
@@ -895,6 +943,7 @@
   <slot>slot_useAlobalFontItalic(bool)</slot>
   <slot>slot_useAlobalBkColor(bool)</slot>
   <slot>on_themesChange(int)</slot>
+  <slot>on_uiSkinChange(int)</slot>
   <slot>on_showGlobalItem()</slot>
  </slots>
 </ui>

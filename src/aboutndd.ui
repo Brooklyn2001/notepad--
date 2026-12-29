@@ -140,7 +140,7 @@
        <item>
         <widget class="QLabel" name="label">
          <property name="text">
-          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Home fork: &lt;a href=&quot;https://github.com/Brooklyn2001/notepad--&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#488e48;&quot;&gt;https://github.com/Brooklyn2001/notepad--&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Home orginal project: &lt;a href=&quot;https://gitee.com/cxasm/notepad--&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#488e48;&quot;&gt;https://gitee.com/cxasm/notepad--&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Home fork: &lt;a href=&quot;https://github.com/Brooklyn2001/notepad--&quot;&gt;https://github.com/Brooklyn2001/notepad--&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Original project: &lt;a href=&quot;https://gitee.com/cxasm/notepad--&quot;&gt;https://gitee.com/cxasm/notepad--&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
          </property>
          <property name="openExternalLinks">
           <bool>true</bool>

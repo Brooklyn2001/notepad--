@@ -28,6 +28,7 @@
       "binaryDir": "${sourceDir}/build-qt6",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "true",
         "PLUGIN_EN": "OFF",
         "QT_VERSION_MAJOR": "6"
       }
@@ -52,6 +53,7 @@
       "binaryDir": "${sourceDir}/build-qt6",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "true",
         "PLUGIN_EN": "OFF",
         "QT_VERSION_MAJOR": "6"
       }

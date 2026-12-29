@@ -461,6 +461,7 @@ drop_old:
 	NddSetting::init();
 
 	int id = NddSetting::getKeyValueFromNumSets(SKIN_KEY);
+	StyleSet::setUiSkin(NddSetting::getKeyValueFromNumSets(UI_SKIN_KEY));
 	StyleSet::setSkin(id);
 
 	CCNotePad *pMainNotepad = new CCNotePad(true);

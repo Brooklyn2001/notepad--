@@ -3,6 +3,8 @@
 #include <QVariant>
 
 static QString SKIN_KEY = "skinid";
+// Скин интерфейса: 0=как у цветовой схемы, 1=светлый, 2=тёмный
+static QString UI_SKIN_KEY = "uiskinid";
 static QString LANGS_KEY = "langs";
 static QString AUTOWARP_KEY = "warp";
 static QString INDENT_KEY = "indent";
@@ -10,29 +12,29 @@ static QString SHOWSPACE_KEY = "blank";
 static QString MAX_BIG_TEXT = "maxtsize";
 static QString SOFT_STATUS = "rstatus";
 static QString SOFT_KEY = "rkey";
-static QString RESTORE_CLOSE_FILE = "restore"; //恢复关闭时打开的文件
-static QString PRO_DIR = "prodir";//放置配置文件的路径
-//static QString RESTORE_SIZE = "rsize";//保存关闭时的大小
-static QString WIN_POS = "pos";//保存关闭是的大小
-static QString ICON_SIZE = "iconsize";//图标大小
-static QString ZOOMVALUE = "zoom"; //放大倍数
-static QString VERSION = "version";//当前版本
-static QString FINDRESULTPOS = "findpos";//查找窗口悬浮的位置
-static QString FILELISTPOS = "filepos";//文件列表悬浮框的位置
-static QString FILELISTSHOW = "showfilelist"; //文件列表框是否显示
-static QString TOOLBARSHOW = "showbar"; //是否显示工具栏
-static QString FINDWINSIZE = "findwinsize";//保存查找框的大小。150%放大时界面永久。保留避免每次手动调整
-static QString SHOWWEBADDR = "showweb";//高亮web地址，双击网页打开
-static QString FIND_RESULT_FONT_SIZE = "frfs";//查找结果的默认字体大小，默认为14
-static QString LAST_ACTION_TAB_INDEX = "lati";//上次关闭时，当前激活的tab标签页序号
+static QString RESTORE_CLOSE_FILE = "restore"; // восстанавливать файлы, открытые при закрытии
+static QString PRO_DIR = "prodir";// путь для файлов конфигурации
+//static QString RESTORE_SIZE = "rsize";// сохранять размер окна при закрытии
+static QString WIN_POS = "pos";// сохранять размер окна при закрытии
+static QString ICON_SIZE = "iconsize";// размер иконок
+static QString ZOOMVALUE = "zoom"; // кратность масштаба
+static QString VERSION = "version";// текущая версия
+static QString FINDRESULTPOS = "findpos";// позиция плавающего окна поиска
+static QString FILELISTPOS = "filepos";// позиция плавающего окна списка файлов
+static QString FILELISTSHOW = "showfilelist"; // показывать ли окно списка файлов
+static QString TOOLBARSHOW = "showbar"; // показывать ли панель инструментов
+static QString FINDWINSIZE = "findwinsize";// сохранять размер окна поиска (при масштабе 150% размер стабилен — не приходится править вручную)
+static QString SHOWWEBADDR = "showweb";// подсветка веб-адресов, двойной клик открывает страницу
+static QString FIND_RESULT_FONT_SIZE = "frfs";// размер шрифта результатов поиска, по умолчанию 14
+static QString LAST_ACTION_TAB_INDEX = "lati";// индекс активной вкладки при последнем закрытии
 
 static QString RECENT_OPEN_FILE = "recentopenfile";
 static QString LAST_OPEN_DIR = "lastdir";
-static QString CLEAR_OPENFILE_ON_CLOSE = "clearopenfile"; //关闭时清空历史文件
+static QString CLEAR_OPENFILE_ON_CLOSE = "clearopenfile"; // очищать историю файлов при закрытии
 
 
-//下面这个是winpos.ini中的key，避免单个文件太大，拖慢启动速度
-static QString BATCH_FIND_REPLACE_POS = "bfpos";//批量查找替换窗口的大小
+// Ключи ниже — для winpos.ini, чтобы один файл не разрастался и не замедлял запуск
+static QString BATCH_FIND_REPLACE_POS = "bfpos";// размер окна пакетного поиска/замены
 
 class NddSetting
 {
@@ -85,7 +87,7 @@ private:
 
 	static QSettings* s_nddSet;
 
-	//基本和s_nddSet一样，不过在启动的时候，不需要读取该文件。加快启动速度
-	//启动完毕后，其他操作触发加载该文件
+	// По сути то же, что s_nddSet, но этот файл не читается при запуске — ускоряет старт.
+	// После запуска файл подгружается по мере обращений к нему.
 	static QSettings* s_nddDelaySet;
 };

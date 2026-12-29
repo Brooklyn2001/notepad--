@@ -3,22 +3,25 @@
 Компактные факты, которые полезно помнить между сессиями. Углублённые детали — в
 `AGENTS.md` и `rules.md`.
 
-## Сборка (CMake, Qt5/Qt6)
-- Выбор Qt: `cmake/QtVersionSetup.cmake`, **Qt6 по умолчанию** (`QT_VERSION_MAJOR=6`).
-- Пресеты: `windows-x64` (Qt5), `windows-x64-qt6`, `linux-x64` (Qt5), `linux-x64-qt6`.
-  Qt6-пресеты → каталог `build-qt6`.
-- Windows (MSVC 2022 + Qt 5.15.14): плагины → `build/bin/plugin/*.dll`;
-  exe → `build/Release/NotePad--.exe`; QScintilla → `qmyedit_qt5.lib`.
+## Сборка (CMake, Qt6-only)
+- Выбор Qt: `cmake/QtVersionSetup.cmake`, жёстко Qt6 (`QT_VERSION_MAJOR=6` FORCE).
+  Qt5-ветка и `QT_VERSION`-guard'ы приложения удалены 23.12.2026.
+- Пресеты: `windows-x64`/`windows-x64-qt6` (MSVC 2022), `linux-x64`/`linux-x64-qt6`
+  (Ninja) — все Qt6; пресеты `*-qt6` пишут в `build-qt6`, без суффикса — в `build`.
+- Windows (MSVC 2022 + Qt6): exe → `build/Release/NotePad--.exe` (пресет `windows-x64`)
+  или `build-qt6/...`; плагины → `bin/plugin/*.dll`; QScintilla → `qmyedit_qt6.lib`.
 - Linux (Gentoo, Qt 6.11.3 + Ninja): exe → `build-qt6/NotePad--`;
   плагины → `build-qt6/bin/plugin/*.so`; QScintilla → `libqmyedit_qt6.a` (PIC ON).
   Для загрузки плагинов при запуске: симлинк `build-qt6/plugin → bin/plugin`.
-- Qt6-модули: Core Gui Widgets Concurrent Network PrintSupport Xml Sql
-  Core5Compat LinguistTools. Qt5: + XmlPatterns, без Core5Compat.
-- На Linux-машине Qt5 не установлен — Qt5-регрессия только на Windows.
+- Модули Qt6: Core Gui Widgets Concurrent Network PrintSupport Xml Sql LinguistTools
+  (+ Test для тестов). Core5Compat и XmlPatterns не используются; произвольные
+  кодировки требуют Qt6 с ICU.
+- Тесты: `ctest --test-dir build-qt6` (или `build`), таргет `test_cyrillic_encoding`,
+  опция `BUILD_TESTING` (по умолчанию ON).
 
 ## Пути и инструменты
-- Windows: `lrelease` — `C:\dev\QT\Qt5.15.14-Windows-x86_64-VS2022-17.10.3\bin\lrelease.exe`;
-  CMake — `C:\Strawberry\c\bin\cmake.exe` (3.29.2).
+- Windows: `lrelease` берётся из `bin`-каталога установки Qt6 (путь задаётся через
+  `CMAKE_PREFIX_PATH` в пресете); CMake — `C:\Strawberry\c\bin\cmake.exe` (3.29.2).
 - Linux (Gentoo): Qt 6.11.3 (`qmake6` в PATH), GCC 16.2.1, CMake 4.3.5, Ninja;
   `lrelease` находится через `Qt6::lrelease`. Рабочая копия: `/home/brooklyn/src/ndd`.
 
@@ -44,7 +47,8 @@
 - Главное окно: `src/cceditor/ccnotepad.{h,cpp}` (~10K строк).
 - Редактор: `src/scintillaeditview.cpp` (~124 KB).
 - Ресурсы .qm: `src/RealCompare.qrc`.
-- Версия QScintilla: 2.13.1 + локальные Qt6-правки (собирается под Qt6).
+- QScintilla: база 2.13.1, метка версии **2.14.1** (частичный бэкпорт 24.12.2026:
+  лексеры HEX/SREC/TEKHEX, отключён `assert` в `LexAccessor.h`; ядро Scintilla старое).
 - Формат исходников `src/`: преимущественно CRLF + табы, часть с UTF-8 BOM — сохранять.
 
 ## Статус переноса
@@ -55,25 +59,39 @@
 - ✅ Починен `src/qscint/src/Qsci/qsciglobal.h` (статическая сборка).
 - ✅ Созданы `AGENTS.md`, `rules.md`, `memory.md` (локальные, в `.gitignore`).
 
-## Порт под Qt6 (22.12.2026, Linux)
+## Порт под Qt6 (22–23.12.2026, Linux; финализирован как Qt6-only)
 - ✅ Полная сборка `linux-x64-qt6` без ошибок; запуск offscreen; все 4 плагина
   грузятся (dlopen, ABI-символы `NDD_PROC_IDENTIFY`/`NDD_PROC_MAIN` целы).
-- Ключевые правки: `setIniCodec` под version-guard'ами (16 мест); `QRegExp` →
-  `QRegularExpression` (+ `countRegexMatches` в scintillaeditview.cpp); `QChar`
-  без неявных int/wchar_t; `QVariant.toInt()` вместо `operator>=`;
-  `setMargin` → `setContentsMargins`; недостающие `<cstring>/<cstdint>/<QFile>/<QTextCodec>`;
-  PIC для статической qscint (линкуется в .so).
+- ✅ 23.12.2026: Qt5-ветка и `QT_VERSION`-guard'ы приложения/плагинов удалены;
+  отказ от `Qt6::Core5Compat` (`QTextCodec` → `QStringDecoder/Encoder`, нужен Qt6
+  с ICU); пресеты без суффикса переведены на Qt6.
+- ✅ 23.12.2026: регрессионные тесты кодировок `tests/test_cyrillic_encoding.cpp`
+  (QTest + CTest, `BUILD_TESTING`): BOM/UTF-16, CP1251/KOI8-R/CP866/ISO-8859-5/GBK,
+  короткие строки, round-trip и BOM-политика сохранения.
+- ✅ 24.12.2026: частичный бэкпорт QScintilla 2.14.1 (метка версии + лексеры
+  HEX/SREC/TEKHEX), тег `v2.1.0`.
+- Ключевые правки: `QRegExp` → `QRegularExpression` (+ `countRegexMatches` в
+  scintillaeditview.cpp); `QChar` без неявных int/wchar_t; `setMargin` →
+  `setContentsMargins`; недостающие `<cstring>/<cstdint>/<QFile>`; PIC для статической
+  qscint (линкуется в .so); убран глобальный `setCodecForLocale` (кодировка назначения
+  передаётся явно через `Encode::fromUnicode`).
 - `ccnotepad.ui`: класс возвращён `CCNotePad` (контекст переводов + `Ui::CCNotePad`);
   слот `slot_changeRussian()` объявлен в `<slots>` (иначе Qt6 uic → невалидный PMF).
-- ⚠️ Qt5-регрессия не проверена (Qt5 нет на Linux-машине); правки dual-compatible.
+- ✅ 26.12.2026: версия синхронизирована с тегом — `project(... VERSION 2.1.0)`,
+  CPack (NSIS/deb), `VersionStr` в `src/rcglobal.h`, ebuild переименован в
+  `ndd-2.1.0.ebuild` (EGIT_COMMIT="v2.1.0"), добавлена запись в `changelog.txt`.
 - ⚠️ Функциональное UI-тестирование (кодировки, EDI) не покрыто offscreen-тестом.
+- ⚠️ `AGENTS.md`/`rules.md`/`memory.md`/`ROADMAP_RU.md` задокументированы как
+  локальные (в `.gitignore`, не коммитятся), но фактически **отслеживаются git'ом**:
+  записи в `.gitignore` закомментированы (`#AGENTS.md` и т.д.). Либо вернуть их
+  в `.gitignore` и убрать из индекса, либо поправить формулировки в правилах.
 
 ## Плагин ndd-edi
 - Адаптация NppEdiAnalyzer → Notepad--, C++/Qt (нативный, не C#).
 - Оригинал: `github.com/innox80/NppEdiAnalyzer`.
 - Файлы: `ndd-edi/{ediexport,instanceobj,edianalyzer,panel}.{h,cpp}` + `CMakeLists.txt`.
 - Автор **brooklyn**; меню: Format/Un-Format EDIFACT + Structure View (подменю `m_menuType=1`).
-- SQLite-база `NppEdiAnalyzer.db` рядом с DLL; драйвер **QSQLITE** (`Qt5::Sql` / `Qt6::Sql`), без внешней `System.Data.SQLite.dll`.
+- SQLite-база `NppEdiAnalyzer.db` рядом с DLL; драйвер **QSQLITE** (`Qt6::Sql`), без внешней `System.Data.SQLite.dll`.
 - База **в репозитории**: `src/plugin/ndd-edi/NppEdiAnalyzer.db` (с коммита 8ec549a, есть в теге v2.0.0); POST_BUILD-копия к плагину + install-правила.
 - Панель: таблица Value/Element/Component; двойной клик — `SCN_DOUBLECLICK`.
 

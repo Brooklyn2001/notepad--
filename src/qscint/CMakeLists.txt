@@ -21,13 +21,11 @@ file(GLOB MOC_HEADER ${PROJECT_SOURCE_DIR}/src/Qsci/*.h)
 
 add_library(${PROJECT_NAME} STATIC ${SRC} ${MOC_HEADER})
 
-# Статическая библиотека линкуется в плагины (shared) — нужен PIC
 set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE SCINTILLA_QT SCI_LEXER INCLUDE_DEPRECATED_FEATURES)
 target_compile_features(${PROJECT_NAME} PRIVATE ${QSCINT_MIN_STD})
 
-# Подавляем C4828 (BOM/спецсимволы в заголовках QScintilla)
 if(MSVC)
     target_compile_options(${PROJECT_NAME} PRIVATE /wd4828)
 endif()
@@ -45,7 +43,4 @@ target_include_directories(${PROJECT_NAME} PUBLIC
 target_link_libraries(${PROJECT_NAME} ${QSCINT_QT_LIBS})
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
-    OUTPUT_NAME_DEBUG          "qmyedit_${QSCINT_SUFFIX}d"
-    OUTPUT_NAME_RELWITHDEBINFO "qmyedit_${QSCINT_SUFFIX}d"
-    OUTPUT_NAME_RELEASE        "qmyedit_${QSCINT_SUFFIX}"
-    OUTPUT_NAME_MINSIZEREL     "qmyedit_${QSCINT_SUFFIX}")
+    OUTPUT_NAME_RELEASE        "qmyedit_${QSCINT_SUFFIX}")

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "clangd-mcp": {
+      "command": "C:/Users/Sergey/.local/bin/clangd-mcp.exe",
+      "args": [
+        "--workspace-dir", "C:/LLM/ndd",
+        "--compile-commands-dir", "C:/LLM/ndd/build-clangd"
+      ],
+      "cwd": "C:/LLM/ndd"
+    }
+  }
+}

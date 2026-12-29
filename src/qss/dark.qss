@@ -1,0 +1,137 @@
+.QPushButton{
+border-style:none;
+border:1px solid #3E3E42;
+color:#E6E6E6;
+background-color:#3E3E42;
+padding:3px;
+min-height:15px;
+min-width:50px;
+border-radius:3px;
+}
+
+.QPushButton:hover{
+background:qlineargradient(spread:pad,x1:0,y1:0,x2:0,y2:1,stop:0 #46464A,stop:1 #3E3E42);
+}
+
+QTabBar::tab{
+		background-color:#2D2D30;
+		color:#E6E6E6;
+		margin-top:1px;
+		margin-right:1px;
+		margin-left:1px;
+		margin-bottom:2px;
+		padding:1px;
+		min-width:50px;
+}
+
+QTabBar::tab:selected{
+		background-color:#252526;
+		border-top:3px solid;
+		border-top-color:#007ACC;
+		margin-top:1px;
+		margin-right:1px;
+		margin-left:1px;
+		margin-bottom:2px;
+		padding:0px;
+}
+QTabBar::close-button{
+		image: url(":/notepad/closeTabButton.png");
+}
+QTabBar::close-button:hover{
+		image: url(":/notepad/closeTabButton_hover.png");
+}
+
+QToolBar,QMessageBox,QHeaderView::section{
+		background-color:#2D2D30;
+		color:#E6E6E6;
+		border: none;
+		padding: 1px;
+}
+
+QTabBar QToolButton[accessibleName="Scroll Left"]{border:0px;background-color:#2D2D30;}
+
+QTabBar QToolButton[accessibleName="Scroll Right"]{border:0px;background-color:#2D2D30;}
+
+
+QTreeWidget{
+		background-color:#252526;
+		color:#E6E6E6;
+		border:1px solid #3E3E42;
+}
+
+QTreeWidget::item
+{
+height:22px;
+}
+
+QTreeView::item::selected
+{
+background-color:#094771;
+}
+
+QTreeView#resultTreeView{
+		background-color:#252526;
+		color:#E6E6E6;
+		border:1px solid #3E3E42;
+}
+
+QListWidget#filelistWidget{
+		color:#E6E6E6;
+		background-color:#252526;
+		border:1px solid #3E3E42;
+}
+
+QMainWindow::separator
+{
+		height:1px;
+    margin: 0px;
+    padding: 0px;
+    background:#FF0000;
+}
+
+QDockWidget{
+    border:0px solid red;
+}
+
+QDockWidget::title {
+    background:#2D2D30;
+    padding-top:0px;
+}
+
+QMenuBar{
+		background-color:#2D2D30;
+		color:#E6E6E6;
+}
+
+QMenuBar::item{
+		background:transparent;
+		color:#E6E6E6;
+}
+
+QMenuBar::item:selected{
+		background-color:#094771;
+}
+
+QMenuBar::item:pressed{
+		background-color:#094771;
+}
+
+QMenu{
+		background-color:#252526;
+		color:#E6E6E6;
+		border:1px solid #3E3E42;
+}
+
+QMenu::item{
+		color:#E6E6E6;
+		background:transparent;
+}
+
+QMenu::item:selected{
+		background-color:#094771;
+}
+
+QMenu::separator{
+		height:1px;
+		background:#3E3E42;
+}

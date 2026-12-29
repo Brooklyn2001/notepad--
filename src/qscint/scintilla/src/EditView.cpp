@@ -1,4 +1,4 @@
-﻿// Scintilla source code edit control
+// Scintilla source code edit control
 /** @file EditView.cxx
  ** Defines the appearance of the main text area of the editor window.
  **/
@@ -56,7 +56,6 @@
 #include "MarginView.h"
 #include "EditView.h"
 #include "ElapsedPeriod.h"
-
 
 using namespace Scintilla;
 
@@ -807,10 +806,6 @@ static void SimpleAlphaRectangle(Surface *surface, PRectangle rc, ColourDesired 
 	if (alpha != SC_ALPHA_NOALPHA) {
 		surface->AlphaRectangle(rc, 0, fill, alpha, fill, alpha, 0);
 	}
-}
-
-static void SimpleAlphaRectangle(Surface* surface, PRectangle rc, int style) {
-		surface->AlphaRectangle(rc, 0, style);
 }
 
 static void DrawTextBlob(Surface *surface, const ViewStyle &vsDraw, PRectangle rcSegment,
@@ -1628,9 +1623,6 @@ static void DrawTranslucentLineState(Surface *surface, const EditModel &model, c
 				PRectangle rcUnderline = rcLine;
 				rcUnderline.top = rcUnderline.bottom - 2;
 				SimpleAlphaRectangle(surface, rcUnderline, vsDraw.markers[markBit].back, vsDraw.markers[markBit].alpha);
-
-			}else if (vsDraw.markers[markBit].markType == SC_MARK_AVAILABLE) {
-				SimpleAlphaRectangle(surface, rcLine, vsDraw.markers[markBit].alpha);
 			}
 		}
 		marksDrawnInText >>= 1;

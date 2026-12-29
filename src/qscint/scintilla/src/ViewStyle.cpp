@@ -1,4 +1,4 @@
-﻿// Scintilla source code edit control
+// Scintilla source code edit control
 /** @file ViewStyle.cxx
  ** Store information on how the document is to be viewed.
  **/
@@ -199,7 +199,6 @@ void ViewStyle::CalculateMarginWidthAndMask() {
 			break;
 		case SC_MARK_BACKGROUND:
 		case SC_MARK_UNDERLINE:
-		case SC_MARK_AVAILABLE:
 			maskInLine &= ~maskBit;
 			maskDrawInText |= maskDefinedMarkers & maskBit;
 			break;

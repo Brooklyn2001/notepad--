@@ -1,4 +1,4 @@
-﻿// Scintilla source code edit control
+// Scintilla source code edit control
 /** @file Document.h
  ** Text document that handles notifications, DBCS, styling, words and end of line.
  **/
@@ -100,6 +100,7 @@ public:
 };
 
 /// Factory function for RegexSearchBase
+extern RegexSearchBase *CreateRegexSearch(CharClassify *charClassTable);
 extern RegexSearchBase *CreateRegexSearch();
 
 struct StyledText {

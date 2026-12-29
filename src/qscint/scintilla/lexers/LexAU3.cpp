@@ -1,4 +1,4 @@
-﻿// Scintilla source code edit control
+// Scintilla source code edit control
 // @file LexAU3.cxx
 // Lexer for AutoIt3  http://www.hiddensoft.com/autoit3
 // by Jos van der Zande, jvdzande@yahoo.com
@@ -256,7 +256,7 @@ static void ColouriseAU3Doc(Sci_PositionU startPos,
 					ci=0;
 					if (strcmp(s, "#ce")== 0 || strcmp(s, "#comments-end")== 0) {
 						if (sc.atLineEnd)
-						sc.SetState(SCE_AU3_DEFAULT);
+							sc.SetState(SCE_AU3_DEFAULT);
 						else
 							sc.SetState(SCE_AU3_COMMENTBLOCK);
 					}

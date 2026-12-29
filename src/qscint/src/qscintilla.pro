@@ -1,6 +1,6 @@
 # The project file for the QScintilla library.
 #
-# Copyright (c) 2021 Riverbank Computing Limited <info@riverbankcomputing.com>
+# Copyright (c) 2023 Riverbank Computing Limited <info@riverbankcomputing.com>
 # 
 # This file is part of QScintilla.
 # 
@@ -18,28 +18,23 @@
 # WARRANTY OF DESIGN, MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.
 
 
-!win32:VERSION = 15.1.0
+!win32:VERSION = 15.2.1
 
 TEMPLATE = lib
-CONFIG += qt warn_off thread exceptions hide_symbols release staticlib
-DEFINES+= QT_NO_DEBUG_OUTPUT
+CONFIG += qt warn_off thread exceptions hide_symbols
 
 CONFIG(debug, debug|release) {
     mac: {
-        TARGET = qmyedit_qt$${QT_MAJOR_VERSION}_debug
+        TARGET = qscintilla2_qt$${QT_MAJOR_VERSION}_debug
     } else {
         win32: {
-            TARGET = qmyedit_qt$${QT_MAJOR_VERSION}d
+            TARGET = qscintilla2_qt$${QT_MAJOR_VERSION}d
         } else {
-            TARGET = qmyedit_qt$${QT_MAJOR_VERSION}
+            TARGET = qscintilla2_qt$${QT_MAJOR_VERSION}
         }
     }
-
-	DESTDIR = ../../x64/Debug
 } else {
-    TARGET = qmyedit_qt$${QT_MAJOR_VERSION}
-
-	DESTDIR = ../../x64/Release
+    TARGET = qscintilla2_qt$${QT_MAJOR_VERSION}
 }
 
 macx:!CONFIG(staticlib) {
@@ -50,6 +45,10 @@ INCLUDEPATH += . ../scintilla/include ../scintilla/lexlib ../scintilla/src
 
 !CONFIG(staticlib) {
     DEFINES += QSCINTILLA_MAKE_DLL
+
+    # Comment this in to build a dynamic library supporting multiple
+    # architectures on macOS.
+    #QMAKE_APPLE_DEVICE_ARCHS = x86_64 arm64
 }
 DEFINES += SCINTILLA_QT SCI_LEXER INCLUDE_DEPRECATED_FEATURES
 
@@ -104,8 +103,8 @@ HEADERS = \
     ./Qsci/qscicommandset.h \
     ./Qsci/qscidocument.h \
     ./Qsci/qscilexer.h \
-	./Qsci/qscilexerapdl.h \
     ./Qsci/qscilexerasm.h \
+    ./Qsci/qscilexeravs.h \
     ./Qsci/qscilexerbash.h \
     ./Qsci/qscilexerbatch.h \
     ./Qsci/qscilexercmake.h \
@@ -119,37 +118,33 @@ HEADERS = \
     ./Qsci/qscilexeredifact.h \
     ./Qsci/qscilexerfortran.h \
     ./Qsci/qscilexerfortran77.h \
-	./Qsci/qscilexergo.h \
-	./Qsci/qscilexergcode.h \
-    ./Qsci/qscilexerglobal.h \
-    ./Qsci/qscilexertext.h \
-    ./Qsci/qscilexerrust.h \
+    ./Qsci/qscilexerhex.h \
     ./Qsci/qscilexerhtml.h \
     ./Qsci/qscilexeridl.h \
-	./Qsci/qscilexerintelhex.h \
+    ./Qsci/qscilexerintelhex.h \
     ./Qsci/qscilexerjava.h \
     ./Qsci/qscilexerjavascript.h \
     ./Qsci/qscilexerjson.h \
     ./Qsci/qscilexerlua.h \
-	./Qsci/qscilexerlog.h \
-	./Qsci/qscilexerlisp.h \
     ./Qsci/qscilexermakefile.h \
     ./Qsci/qscilexermarkdown.h \
+    ./Qsci/qscilexermasm.h \
     ./Qsci/qscilexermatlab.h \
+    ./Qsci/qscilexernasm.h \
     ./Qsci/qscilexeroctave.h \
     ./Qsci/qscilexerpascal.h \
     ./Qsci/qscilexerperl.h \
     ./Qsci/qscilexerpostscript.h \
-	./Qsci/qscilexerpowershell.h \
     ./Qsci/qscilexerpo.h \
     ./Qsci/qscilexerpov.h \
     ./Qsci/qscilexerproperties.h \
     ./Qsci/qscilexerpython.h \
-	./Qsci/qscilexerr.h \
     ./Qsci/qscilexerruby.h \
     ./Qsci/qscilexerspice.h \
     ./Qsci/qscilexersql.h \
+    ./Qsci/qscilexersrec.h \
     ./Qsci/qscilexertcl.h \
+    ./Qsci/qscilexertekhex.h \
     ./Qsci/qscilexertex.h \
     ./Qsci/qscilexerverilog.h \
     ./Qsci/qscilexervhdl.h \
@@ -158,13 +153,10 @@ HEADERS = \
     ./Qsci/qscimacro.h \
     ./Qsci/qscistyle.h \
     ./Qsci/qscistyledtext.h \
-    ./Qsci/qscilexernsis.h \
-    ./Qsci/qscilexervb.h \
     ListBoxQt.h \
     SciAccessibility.h \
     SciClasses.h \
     ScintillaQt.h \
-    xmlMatchedTagsHighlighter.h \
     ../scintilla/include/ILexer.h \
     ../scintilla/include/ILoader.h \
     ../scintilla/include/Platform.h \
@@ -224,15 +216,11 @@ HEADERS = \
     ../scintilla/src/UniConversion.h \
     ../scintilla/src/UniqueString.h \
     ../scintilla/src/ViewStyle.h \
-    ../scintilla/src/XPM.h \
-    ../scintilla/boostregex/AnsiDocumentIterator.h \
-    ../scintilla/boostregex/UTF8DocumentIterator.h
+    ../scintilla/src/XPM.h
 
 !ios:HEADERS += ./Qsci/qsciprinter.h
 
 SOURCES = \
-    qscilexerrust.cpp \
-    qscilexernsis.cpp \
     qsciscintilla.cpp \
     qsciscintillabase.cpp \
     qsciabstractapis.cpp \
@@ -241,8 +229,8 @@ SOURCES = \
     qscicommandset.cpp \
     qscidocument.cpp \
     qscilexer.cpp \
-	qscilexerapdl.cpp \
     qscilexerasm.cpp \
+    qscilexeravs.cpp \
     qscilexerbash.cpp \
     qscilexerbatch.cpp \
     qscilexercmake.cpp \
@@ -256,36 +244,33 @@ SOURCES = \
     qscilexeredifact.cpp \
     qscilexerfortran.cpp \
     qscilexerfortran77.cpp \
-	qscilexergo.cpp \
-    qscilexerglobal.cpp \
-	qscilexergcode.cpp \
-    qscilexertext.cpp \
+    qscilexerhex.cpp \
     qscilexerhtml.cpp \
     qscilexeridl.cpp \
-	qscilexerintelhex.cpp \
+    qscilexerintelhex.cpp \
     qscilexerjava.cpp \
     qscilexerjavascript.cpp \
     qscilexerjson.cpp \
     qscilexerlua.cpp \
-	qscilexerlog.cpp \
-	qscilexerlisp.cpp \
     qscilexermakefile.cpp \
     qscilexermarkdown.cpp \
+    qscilexermasm.cpp \
     qscilexermatlab.cpp \
+    qscilexernasm.cpp \
     qscilexeroctave.cpp \
     qscilexerpascal.cpp \
     qscilexerperl.cpp \
     qscilexerpostscript.cpp \
-	qscilexerpowershell.cpp \
     qscilexerpo.cpp \
     qscilexerpov.cpp \
     qscilexerproperties.cpp \
     qscilexerpython.cpp \
-	qscilexerr.cpp \
     qscilexerruby.cpp \
     qscilexerspice.cpp \
     qscilexersql.cpp \
+    qscilexersrec.cpp \
     qscilexertcl.cpp \
+    qscilexertekhex.cpp \
     qscilexertex.cpp \
     qscilexerverilog.cpp \
     qscilexervhdl.cpp \
@@ -294,7 +279,6 @@ SOURCES = \
     qscimacro.cpp \
     qscistyle.cpp \
     qscistyledtext.cpp \
-    qscilexervb.cpp \
     InputMethod.cpp \
     ListBoxQt.cpp \
     MacPasteboardMime.cpp \
@@ -302,7 +286,6 @@ SOURCES = \
     SciAccessibility.cpp \
     SciClasses.cpp \
     ScintillaQt.cpp \
-    xmlMatchedTagsHighlighter.cpp \
     ../scintilla/lexers/LexA68k.cpp \
     ../scintilla/lexers/LexAPDL.cpp \
     ../scintilla/lexers/LexASY.cpp \
@@ -343,7 +326,6 @@ SOURCES = \
     ../scintilla/lexers/LexForth.cpp \
     ../scintilla/lexers/LexFortran.cpp \
     ../scintilla/lexers/LexGAP.cpp \
-	../scintilla/lexers/LexGCode.cpp \
     ../scintilla/lexers/LexGui4Cli.cpp \
     ../scintilla/lexers/LexHTML.cpp \
     ../scintilla/lexers/LexHaskell.cpp \
@@ -357,7 +339,6 @@ SOURCES = \
     ../scintilla/lexers/LexLisp.cpp \
     ../scintilla/lexers/LexLout.cpp \
     ../scintilla/lexers/LexLua.cpp \
-	 ../scintilla/lexers/LexLog.cpp \
     ../scintilla/lexers/LexMMIXAL.cpp \
     ../scintilla/lexers/LexMPT.cpp \
     ../scintilla/lexers/LexMSSQL.cpp \
@@ -407,7 +388,6 @@ SOURCES = \
     ../scintilla/lexers/LexTCL.cpp \
     ../scintilla/lexers/LexTCMD.cpp \
     ../scintilla/lexers/LexTeX.cpp \
-    ../scintilla/lexers/LexTXT.cpp \
     ../scintilla/lexers/LexTxt2tags.cpp \
     ../scintilla/lexers/LexVB.cpp \
     ../scintilla/lexers/LexVHDL.cpp \
@@ -453,13 +433,13 @@ SOURCES = \
     ../scintilla/src/Style.cpp \
     ../scintilla/src/UniConversion.cpp \
     ../scintilla/src/ViewStyle.cpp \
-    ../scintilla/src/XPM.cpp \
-    ../scintilla/boostregex/BoostRegExSearch.cpp \
-    ../scintilla/boostregex/UTF8DocumentIterator.cpp
-
-
-INCLUDEPATH += ../scintilla/boostregex
+    ../scintilla/src/XPM.cpp
 
 !ios:SOURCES += qsciprinter.cpp
 
-TRANSLATIONS = qscintilla_ch.ts
+TRANSLATIONS = \
+    qscintilla_cs.ts \
+    qscintilla_de.ts \
+    qscintilla_es.ts \
+    qscintilla_fr.ts \
+    qscintilla_pt_br.ts

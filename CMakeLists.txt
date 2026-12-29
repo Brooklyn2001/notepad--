@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(NotePad-- VERSION 2.0.0)
+project(NotePad-- VERSION 2.1.0)
 
 option(PLUGIN_EN "Собрать без поддержки плагинов (определяет NO_PLUGIN=1)" OFF)
 
@@ -99,6 +99,13 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 target_compile_features(${PROJECT_NAME} PRIVATE ${NDD_QT_MIN_STD})
 target_link_libraries(${PROJECT_NAME} PRIVATE qscint uchardet ${NDD_QT_LIBS})
 
+# Шаблоны цветовых тем приложение читает из <appDir>/themes
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${PROJECT_SOURCE_DIR}/src/themes"
+        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/themes"
+    COMMENT "Копирование themes рядом с бинарником")
+
 # --- Тесты (QTest + CTest) ---
 option(BUILD_TESTING "Build unit tests" ON)
 if(BUILD_TESTING)
@@ -111,6 +118,7 @@ if(CMAKE_HOST_UNIX)
     install(TARGETS ${PROJECT_NAME} DESTINATION "bin")
     # Относительный DESTINATION уважает CMAKE_INSTALL_PREFIX (staging для CPack/ebuild)
     install(DIRECTORY ${PROJECT_SOURCE_DIR}/src/linux/usr/share DESTINATION ".")
+    install(DIRECTORY ${PROJECT_SOURCE_DIR}/src/themes DESTINATION "bin")
 
     # Плагины и справочник EDI: приложение ищет их в <appDir>/plugin (appDir = bin)
     if(NOT PLUGIN_EN)
@@ -126,6 +134,7 @@ if(CMAKE_HOST_UNIX)
     include(CPack)
 elseif(CMAKE_HOST_WIN32)
     install(TARGETS ${PROJECT_NAME} DESTINATION "/")
+    install(DIRECTORY ${PROJECT_SOURCE_DIR}/src/themes DESTINATION "/")
     if(EXISTS "${CMAKE_BINARY_DIR}/bin")
         install(DIRECTORY "${CMAKE_BINARY_DIR}/bin/"
             DESTINATION "/"
@@ -196,9 +205,9 @@ elseif(CMAKE_HOST_WIN32)
     set(CPACK_PACKAGE_NAME          "NotePad--")
     set(CPACK_PACKAGE_DESCRIPTION   "NotePad--")
     set(CPACK_PACKAGE_COPYRIGHT     "Copyright by brooklyn(c) 2026")
-    set(CPACK_PACKAGE_VERSION       "2.0.0")
+    set(CPACK_PACKAGE_VERSION       "2.1.0")
     set(CPACK_PACKAGE_VERSION_MAJOR "2")
-    set(CPACK_PACKAGE_VERSION_MINOR "0")
+    set(CPACK_PACKAGE_VERSION_MINOR "1")
     set(CPACK_PACKAGE_VERSION_PATCH "0")
     include(${PROJECT_SOURCE_DIR}/cmake/nsis_package_config.cmake)
     include(CPack)

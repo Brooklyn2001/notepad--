@@ -11,8 +11,6 @@ public:
 	AboutNdd(QWidget *parent = nullptr);
 	~AboutNdd();
 
-	void appendText(QString text);
-
 private:
 	Ui::AboutNddClass ui;
 };

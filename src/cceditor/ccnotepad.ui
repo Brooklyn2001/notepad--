@@ -788,11 +788,6 @@
     <string>Options</string>
    </property>
   </action>
-  <action name="actionCC_Pad">
-   <property name="text">
-    <string>BugFix</string>
-   </property>
-  </action>
   <action name="actionFile_compare">
    <property name="text">
     <string>File compare</string>
@@ -2620,22 +2615,6 @@
    </hints>
   </connection>
   <connection>
-   <sender>actionCC_Pad</sender>
-   <signal>triggered()</signal>
-   <receiver>CCNotePad</receiver>
-   <slot>slot_about()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>554</x>
-     <y>379</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
    <sender>actionbatch_convert</sender>
    <signal>triggered()</signal>
    <receiver>CCNotePad</receiver>
@@ -3545,7 +3524,6 @@
   <slot>slot_encode_utf16_le()</slot>
   <slot>slot_compareFile()</slot>
   <slot>slot_compareDir()</slot>
-  <slot>slot_about()</slot>
   <slot>slot_batch_convert()</slot>
   <slot>slot_donate()</slot>
   <slot>slot_options()</slot>

@@ -5,19 +5,48 @@
 запреты/обязанности) и `memory.md` (памятка фактов) — при расхождении приоритет у
 `AGENTS.md` как главного файла конвенций.
 
+## Оптимизация контекста и правила работы агента (Kimi Code)
+
+Эти правила обязательны для экономии токенов и ускорения работы на большом C++/Qt6 коде:
+
+1. **Исключения из поиска и чтения:**
+   - **Никогда** не сканируйте, не грепайте и не читайте каталоги `build/`, `build-qt6/`,
+     `.vs/`, `out/`, `.git/` и `.mimocode/`.
+   - **Не лезьте в вендорные библиотеки** (`src/qscint/`, `src/uchardet/`), если задача
+     напрямую не касается их исправления.
+2. **Работа с большими файлами и LSP (`clangd-mcp`):**
+   - Используйте инструменты **`clangd-mcp`** (`definition`, `references`, `hover`,
+     `diagnostics`) для поиска объявлений, ссылок и проверки типов вместо текстового
+     поиска и чтения заголовков целиком.
+   - Крупные монолиты (`src/cceditor/ccnotepad.cpp` ~10K строк, `src/scintillaeditview.cpp`
+     ~124 KB) **запрещено читать целиком** — читайте их только целевыми диапазонами строк
+     (`offset`/`limit`) вокруг найденного символа.
+3. **Фильтрация вывода сборки и тестов (критично для квоты токенов):**
+   - Никогда не выводите полный лог компиляции MSVC/Ninja в контекст — всегда обрезайте
+     его до первых ошибок:
+     - **Windows (PowerShell):**
+       `cmake --build --preset windows-x64 2>&1 | Select-String -Pattern "error|fatal" -Context 1,2 | Select-Object -First 40`
+     - **Linux (Bash):**
+       `cmake --build --preset linux-x64-qt6 2>&1 | grep -E "error:|fatal error:" -A 2 | head -n 40`
+   - Тесты запускайте только с флагом `--output-on-failure`:
+     `ctest --test-dir build-qt6 --output-on-failure`
+4. **Краткость ответов и минимум подтверждений:**
+   - Отвечайте пользователю на русском языке, кратко и по делу, без воды и повторения
+     исходников. Выполняйте очевидные локальные правки без лишних переспросов.
+
 ## Что это за проект
 
 Notepad-- (ndd) — лёгкий кроссплатформенный текстовый редактор на **C++ / Qt Widgets**
 (Windows / macOS / Linux, включая UOS, Kylin, openKylin). Наследие китайского
 upstream `cxasm/notepad--`.
 
-Текущий репозиторий (`C:\LLM\notepad--`) — **новый форк** и является активным рабочим
+Текущий репозиторий (`C:\LLM\ndd`) — **новый форк** и является активным рабочим
 проектом. Он получил: русскую локализацию (локализация UI + QScintilla), CMake-систему
 сборки и плагины.
 
 ## Рабочие копии репозитория
 
-- `C:\LLM\notepad--` (Windows) и `/home/brooklyn/src/ndd` (Linux, Gentoo) — **активный**
+- `C:\LLM\ndd` (Windows) и `/home/brooklyn/src/ndd` (Linux, Gentoo) — **активный**
   проект (ветка `master`), один и тот же репозиторий на разных машинах.
 - `C:\src\notepad--` — старый проект (ветка `main`), домашняя площадка оригинальной
   русской локализации. Используется как источник при миграции, но сам не правится.
@@ -50,11 +79,18 @@ cmake --build --preset linux-x64-qt6
 ```
 
 - QScintilla собирается **из исходников** (`add_subdirectory(src/qscint)`), таргет `qscint`
-  → `qmyedit_qt6.lib` / `libqmyedit_qt6.a` (статическая библиотека; PIC включён —
+  → `qmyedit_qt6.lib` / `libqmyedit_qt6.a` (статическая библиотека; PIC вклюён —
   она линкуется в плагины-.so/DLL).
-- Вендоренная QScintilla **2.13.1** официально Qt6 не поддерживает, но в этом форке
-  собирается под Qt6 благодаря локальным правкам (без Core5Compat). Обновление
-  вендоренной QScintilla до 2.14+ возможно, но больше не блокирует Qt6.
+- Вендоренная QScintilla: **2.14.1 целиком** (ядро Scintilla 5.2.2), декабрь 2026 —
+  миграция с форкового дерева 2.13.1: перенесены все форковые расширения
+  (`LangType`, `lexerTag`, `setCurThemes`, user-keywords, комментарии, universal-стили,
+  `SCI_SET_UTF8_TEXT`, FindState/FindNextType, `CCPAD_`/IsInPasteStatus, `QT_NO_ACCESSIBILITY`,
+  пользовательские хоткеи `USER_SHUT_CUT_DEF` и др.). Особенности порта:
+  `REGEX_EXTERN` **не определяется** — форковый boost-regex dormant (как и раньше,
+  активен BuiltinRegex); нотификации переименованы `SCN_MACRORECORD→SCN_MACRORECORD_ID`,
+  `SCN_ZOOM→SCN_ZOOM_CODE` (значения те же, 2009/2018); в `Catalogue` добавлены
+  `lmTxt/lmLog/lmGCode`, `lmAVS` отключён. Инвентаризация форка и скрипт переноса ядра:
+  `.mimocode/port/` (fork_inventory.txt, apply_core_hunks.py, PORT_STATE.md).
 - Плагины собираются в `build/bin/plugin/` (Windows, DLL) / `build-qt6/bin/plugin/`
   (Linux, .so): `ndd-jstool`, `ndd-xmltool`, `ndd-compareplus`, `ndd-edi`.
   `helloworld` — пример, по умолчанию **не собирается** (закомментирован в CMakeLists).
@@ -64,15 +100,19 @@ cmake --build --preset linux-x64-qt6
   сборки нужен симлинк `build-qt6/plugin → bin/plugin` (уже создан).
 - Модули Qt6: Core Gui Widgets Concurrent Network PrintSupport Xml Sql LinguistTools
   (+ Test для тестов). Core5Compat и XmlPatterns больше не используются.
-- Тесты кодировок: `ctest --test-dir build-qt6` (таргет `test_cyrillic_encoding`,
-  опция `BUILD_TESTING`).
+- Тесты кодировок: `ctest --test-dir build-qt6 --output-on-failure` (таргет
+  `test_cyrillic_encoding`, опция `BUILD_TESTING`).
+- Генератор VS **не отслеживает файлы, перечисленные внутри `.qrc`**: если
+  правили только содержимое QSS/PNG/TS, сами ресурсы не пересоберутся — делайте
+  `touch src/RealCompare.qrc` перед сборкой (или правьте `.qrc` вместе с ними).
 
 ### Важная закладка при сборке CMake
 
 Для статической сборки QScintilla в `src/qscint/src/Qsci/qsciglobal.h`
-макрос `QSCINTILLA_DLL` должен быть **закомментирован** (строка `//#define QSCINTILLA_DLL`).
+макрос `QSCINTILLA_DLL` должен быть **закомментирован** (строка `//#define QSCINTILLA_DLL`)
+и дополнительно принудительно снимается блоком `#ifdef QSCINTILLA_DLL / #undef`.
 Если его определить, сборка падает с `error C2491: definition of dllimport static data
-member not allowed`. Не включайте его обратно без причины.
+member not allowed`. Не включайте его обратно и не удаляйте страховочный `#undef`.
 
 ### lrelease
 
@@ -85,12 +125,19 @@ member not allowed`. Не включайте его обратно без при
 
 - `cceditor/` — главный класс `CCNotePad` (главное окно), `filemanager` (файловый менеджер).
 - `main.cpp` — точка входа: single-instance (QSharedMemory), HiDPI, восстановление сессии.
-- `qscint/` — вендоренный QScintilla 2.13.1 + Scintilla + boost regex (собирается из исходников).
+- `qscint/` — вендоренный QScintilla 2.14.1 (ядро Scintilla 5.2.2) + boost regex
+  (собирается из исходников).
 - `uchardet/` — вендоренный uchardet v0.0.8 (Mozilla universalchardet), статическая библиотека;
   автоопределение кодировок через `Encode::detectByUchardet()` (приоритет над GBK).
 - `plugin/` — примеры плагинов (`helloworld`, `test`).
 - `Resources/`, `themes/`, `qss/` — иконки, темы оформления.
-- Корень `ndd-jstool/`, `ndd-xmltool/`, `ndd-compareplus/`, `ndd-edi/` — перенесённые плагины (DLL).
+  `src/themes/<имя>/` — шаблоны цветовых схем (*.ini); приложение читает их из
+  `<appDir>/themes` (CMake копирует POST_BUILD и при install). Пользовательские
+  копии — `%APPDATA%/notepad/userstyle/<имя>/` (создаются диалогом стилей из
+  шаблонов; без `<appDir>/themes` не создавать — иначе в конфиг пишутся
+  дефолтные цвета, см. защиту в `QtLangSet::createOneLangStyleFromThemes`).
+- `plugin/ndd-jstool/`, `plugin/ndd-xmltool/`, `plugin/ndd-compareplus/`, `plugin/ndd-edi/` —
+  перенесённые плагины (DLL/.so).
 
 Крупные монолиты: `cceditor/ccnotepad.cpp` (~10K строк), `scintillaeditview.cpp` (~124 KB).
 
@@ -125,9 +172,9 @@ member not allowed`. Не включайте его обратно без при
   `src/plugin/ndd-edi/NppEdiAnalyzer.db`; при сборке копируется в каталог вывода
   плагина (POST_BUILD), при установке попадает в `plugin/` (Windows) /
   `bin/plugin/` (Linux). Без базы плагин не падает, но справочник недоступен.
-- SQLite через встроенный Qt-драйвер **`QSQLITE`** (`Qt5::Sql` / `Qt6::Sql`) — внешняя
-  `System.Data.SQLite.dll` **не нужна** и для Linux в том числе (Qt5: пакет
-  `libqt5sql5-sqlite`; Qt6: драйвер входит в qtbase). Это и есть кроссплатформенный путь.
+- SQLite через встроенный Qt-драйвер **`QSQLITE`** (`Qt6::Sql`) — внешняя
+  `System.Data.SQLite.dll` **не нужна** и для Linux в том числе (драйвер входит в
+  qtbase). Это и есть кроссплатформенный путь.
 - Двойной клик по строке сегмента анализирует её (сигнал `QsciScintillaBase::SCN_DOUBLECLICK`).
 - Структура панели Structure View: таблица **Value / Element / Component** + чекбокс
   «Show empty values».
@@ -176,6 +223,8 @@ NDD_PROC_MAIN(QWidget*, const QString&,
   секции `<slots>` файла `ccnotepad.ui` — иначе Qt6 uic генерирует PMF-соединение
   через `QMainWindow`, которое не компилируется. Имя класса `.ui` — `CCNotePad`
   (от него зависят `Ui::CCNotePad` в коде и контекст переводов `.ts`).
+- Если при правке кода встречаются китайские комментарии — переводи их на русский
+  (в рамках редактируемого фрагмента).
 
 ## Git / контроль версий
 

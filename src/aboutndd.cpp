@@ -20,6 +20,10 @@ AboutNdd::AboutNdd(QWidget *parent)
 	titleFont.setPointSizeF(titleFont.pointSizeF() + 2);
 	ui.nddTitle->setFont(titleFont);
 
+	ui.nddMsgText->setText(tr("Lightweight cross-platform text editor (Notepad++ alternative).") +
+		QStringLiteral("<br>") +
+		tr("Copyright (C) 2020-2026 brooklyn. Russian localization, Qt6 port and build system."));
+
 	// 隐藏最大化、最小化按钮
 	setWindowFlags(windowFlags() & ~Qt::WindowMinMaxButtonsHint);
 
@@ -53,15 +57,3 @@ AboutNdd::AboutNdd(QWidget *parent)
 
 AboutNdd::~AboutNdd()
 {}
-
-void AboutNdd::appendText(QString text)
-{
-	if (ui.nddTitle->text().isEmpty())
-	{
-		ui.nddTitle->setText(text);
-		return;
-	}
-
-	const QString cur = ui.nddMsgText->text();
-	ui.nddMsgText->setText(cur.isEmpty() ? text : cur + QStringLiteral("<br>") + text);
-}

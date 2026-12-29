@@ -30,6 +30,9 @@ QtLangSet::QtLangSet(QString initTag, QWidget *parent)
 	m_themesId = StyleSet::getCurrentSytleId();
 	m_lastThemesId = -1;
 	ui.mainThemesCbox->setCurrentIndex(m_themesId);
+
+	// Скин интерфейса: показываем сохранённое значение (применение — при старте в main.cpp)
+	ui.uiSkinCbox->setCurrentIndex(NddSetting::getKeyValueFromNumSets(UI_SKIN_KEY));
 }
 
 QtLangSet::~QtLangSet()
@@ -608,11 +611,11 @@ static void restoreLangFontFgColorToDarkStyle(QsciLexer *pLexer, int i)
 	//}
 	}
 
-//只在restoreOriginLangOneStyle中调用
+// Вызывается только из restoreOriginLangOneStyle
 static void restoreLangPaperColorToDarkStyle(QsciLexer *pLexer, int i)
 {
-	//注意下面这个颜色和void StyleSet::setBlackStyle()中保持一致
-	//背景也变成暗黑色
+	// Цвет ниже должен совпадать с начальным значением StyleSet::foldbgColor
+	// Фон тоже становится тёмным
 	if (StyleSet::foldbgColor != pLexer->paper(i))
 	{
 		pLexer->setPaper(StyleSet::foldbgColor, i);
@@ -620,7 +623,7 @@ static void restoreLangPaperColorToDarkStyle(QsciLexer *pLexer, int i)
 	}
 }
 
-//恢复所有语言的初始配置,只恢复GLOBAL_STYLE_SET指定的风格
+// Восстановить исходные настройки всех языков: только стили, заданные флагом GLOBAL_STYLE_SET
 void QtLangSet::restoreOriginLangOneStyle(GLOBAL_STYLE_SET flag)
 {
 
@@ -1876,11 +1879,21 @@ void QtLangSet::createOneLangStyleFromThemes(int styleId, LangType langId, QStri
 	{
 		qDebug("global call");
 	}
-	//指定从原始模板的主题中读取一份数据
+	// Сохраняем пользовательский конфиг только если шаблон темы реально прочитан.
+	// Иначе лексер остался с дефолтными цветами (themes не развёрнут рядом
+	// с бинарником) — сохранение записало бы мусор в конфиг темы, и она
+	// перестала бы меняться навсегда.
 	QsciLexer* pLexer = ScintillaEditView::createLexer(langId, tag, true, styleId);
 	if (nullptr != pLexer)
 	{
-		saveLangeSet(pLexer, styleId);
+		if (readLangOriginSettings(pLexer, pLexer->lexerTag(), styleId, true))
+		{
+			saveLangeSet(pLexer, styleId);
+		}
+		else
+		{
+			qDebug("theme template not found, skip userstyle creation: styleId=%d tag=%s", styleId, pLexer->lexerTag().toUtf8().constData());
+		}
 		delete pLexer;
 	}
 }
@@ -1953,6 +1966,19 @@ void QtLangSet::on_themesChange(int styleIndex)
 	m_lastThemesId = m_themesId;
 
 	ui.statusBar->showMessage(tr("themes changed finished ..."), 5000);
+}
+
+// Скин интерфейса изменён (независимо от цветовой схемы редактора)
+void QtLangSet::on_uiSkinChange(int index)
+{
+	if (StyleSet::getUiSkin() == index)
+	{
+		return;
+	}
+
+	StyleSet::setUiSkin(index);
+
+	NddSetting::updataKeyValueFromNumSets(UI_SKIN_KEY, index);
 }
 
 //更新当前编辑框中主题的样式

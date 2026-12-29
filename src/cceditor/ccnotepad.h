@@ -283,7 +283,6 @@ private slots:
 	void slot_selectRightFile();
 
 	void slot_openFileInNewWin();
-	void slot_about();
 	void slot_aboutNdd();
 	void slot_fileChange(QString filePath);
 	void slot_tabBarDoubleClicked(int index);

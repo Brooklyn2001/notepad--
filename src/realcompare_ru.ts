@@ -31,8 +31,8 @@
 </message>
 <message>
 <location filename="aboutndd.ui"/>
-<source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Home fork: &lt;a href=&quot;https://github.com/Brooklyn2001/notepad--&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#488e48;&quot;&gt;https://github.com/Brooklyn2001/notepad--&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Home orginal project: &lt;a href=&quot;https://gitee.com/cxasm/notepad--&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#488e48;&quot;&gt;https://gitee.com/cxasm/notepad--&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-<translation type="unfinished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Домашняя страница форка: &lt;a href=&quot;https://github.com/Brooklyn2001/notepad--&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#488e48;&quot;&gt;https://github.com/Brooklyn2001/notepad--&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Домашняя страница оригинального проекта: &lt;a href=&quot;https://gitee.com/cxasm/notepad--&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#488e48;&quot;&gt;https://gitee.com/cxasm/notepad--&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+<source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Home fork: &lt;a href=&quot;https://github.com/Brooklyn2001/notepad--&quot;&gt;https://github.com/Brooklyn2001/notepad--&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Original project: &lt;a href=&quot;https://gitee.com/cxasm/notepad--&quot;&gt;https://gitee.com/cxasm/notepad--&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+<translation type="unfinished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Домашняя страница форка: &lt;a href=&quot;https://github.com/Brooklyn2001/notepad--&quot;&gt;https://github.com/Brooklyn2001/notepad--&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Оригинальный проект: &lt;a href=&quot;https://gitee.com/cxasm/notepad--&quot;&gt;https://gitee.com/cxasm/notepad--&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
 </message>
 <message>
 <location filename="aboutndd.ui"/>
@@ -58,6 +58,16 @@
 <location filename="aboutndd.cpp"/>
 <source>Close</source>
 <translation type="unfinished">Закрыть</translation>
+</message>
+<message>
+<location filename="aboutndd.cpp"/>
+<source>Lightweight cross-platform text editor (Notepad++ alternative).</source>
+<translation type="unfinished">Лёгкий кроссплатформенный текстовый редактор (альтернатива Notepad++).</translation>
+</message>
+<message>
+<location filename="aboutndd.cpp"/>
+<source>Copyright (C) 2020-2026 brooklyn. Russian localization, Qt6 port and build system.</source>
+<translation type="unfinished">Copyright (C) 2020-2026 brooklyn. Русская локализация, порт под Qt6 и система сборки.</translation>
 </message>
 </context>
 <context>
@@ -559,7 +569,7 @@
 <message>
 <location filename="cceditor/ccnotepad.ui" line="827"/>
 <source>BugFix</source>
-<translation type="unfinished">Обратная связь</translation>
+<translation type="obsolete">Обратная связь</translation>
 </message>
 <message>
 <location filename="cceditor/ccnotepad.ui" line="1536"/>
@@ -2779,6 +2789,10 @@ Double-click a column item to modify the syntax association file.</source><trans
 <message><location filename="qtlangset.ui" line="14"/><source>QtLangSet</source><translation>Стили языков</translation></message>
 <message><location filename="qtlangset.ui" line="43"/><source>Global Set</source><translation>Глобальные настройки</translation></message>
 <message><location filename="qtlangset.ui" line="50"/><source>Select Main:</source><translation>Тема:</translation></message>
+<message><location filename="qtlangset.ui" line="0"/><source>UI Skin:</source><translation>Скин интерфейса:</translation></message>
+<message><location filename="qtlangset.ui" line="0"/><source>Follow scheme</source><translation>Как у схемы</translation></message>
+<message><location filename="qtlangset.ui" line="0"/><source>Light</source><translation>Светлый</translation></message>
+<message><location filename="qtlangset.ui" line="0"/><source>Dark</source><translation>Тёмный</translation></message>
 <message><location filename="qtlangset.ui" line="64"/><source>Default(stylers.xml)</source><translation>По умолчанию</translation></message>
 <message><location filename="qtlangset.ui" line="183"/><source>Language</source><translation>Язык</translation></message>
 <message><location filename="qtlangset.ui" line="206"/><source>User Define Language</source><translation>Пользовательский язык</translation></message>

@@ -75,8 +75,11 @@ void NddSetting::init()
 
 		addKeyValueToNumSets(VERSION, version_num);
 
-		//皮肤id
+		// идентификатор цветовой схемы
         addKeyValueToNumSets(SKIN_KEY, 0);
+
+		// скин интерфейса: 0=как у цветовой схемы, 1=светлый, 2=тёмный
+        addKeyValueToNumSets(UI_SKIN_KEY, 0);
 
 		//语言index 0:自动选择 1:中文 2 英文
 		addKeyValueToNumSets(LANGS_KEY, 0);
@@ -145,10 +148,15 @@ void NddSetting::init()
 					}
 				}
 			}
-			//每次新加字段后，这里要检查一下，不存在则新增
+			// При добавлении новых полей проверяем здесь: если отсутствуют — добавляем
 			{
 				QVariant v(1);
 				checkNoExistAdd(SKIN_KEY, v);
+			}
+
+			{
+				QVariant uiSkin(0);
+				checkNoExistAdd(UI_SKIN_KEY, uiSkin);
 			}
 
 			{

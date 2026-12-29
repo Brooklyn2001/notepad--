@@ -1,4 +1,4 @@
-﻿// Scintilla source code edit control
+// Scintilla source code edit control
 /** @file Platform.h
  ** Interface to platform facilities. Also includes some basic utilities.
  ** Implemented in PlatGTK.cxx for GTK+/Linux, PlatWin.cxx for Windows, and PlatWX.cxx for wxWindows.
@@ -83,8 +83,6 @@ QT_END_NAMESPACE
 #define PLAT_WIN 1
 
 #endif
-
-#include <QImage>
 
 namespace Scintilla {
 
@@ -364,7 +362,6 @@ public:
 	virtual void FillRectangle(PRectangle rc, ColourDesired back)=0;
 	virtual void FillRectangle(PRectangle rc, Surface &surfacePattern)=0;
 	virtual void RoundedRectangle(PRectangle rc, ColourDesired fore, ColourDesired back)=0;
-	virtual void AlphaRectangle(PRectangle rc, int cornerSize, int style) = 0;
 	virtual void AlphaRectangle(PRectangle rc, int cornerSize, ColourDesired fill, int alphaFill,
 		ColourDesired outline, int alphaOutline, int flags)=0;
 	enum class GradientOptions { leftToRight, topToBottom };

@@ -13,9 +13,34 @@ QColor StyleSet::marginsBackgroundColor(0xf0f0f0);
 QColor StyleSet::bookmarkBkColor(0xececec);
 
 int StyleSet::m_curStyleId = 0;
+int StyleSet::m_uiSkin = UI_SKIN_FOLLOW_SCHEME;
 
 
 GLOBAL_STYLE_OPS* StyleSet::s_global_style = nullptr;
+
+// Таблица тем оформления — единый источник описания тем (рефакторинг фазы 0+1).
+// ВАЖНО: name используется как ключ каталогов <appDir>/themes/<name>/ и
+// notepad/userstyle/<name>/, поэтому строки имён менять нельзя.
+const ThemeInfo s_themeInfos[MAX_SE] = {
+	/* DEFAULT_SE */       { "Default",           ":/qss/mystyle.qss", false, false },
+	/* BESPIN */           { "Bespin",            ":/qss/common.qss",  true,  true  },
+	/* BLACK_BOARD */      { "Black board",       ":/qss/common.qss",  true,  true  },
+	/* BLUE_LIGHT */       { "Blue light",        ":/qss/common.qss",  true,  false },
+	/* CHOCO */            { "Choco",             ":/qss/common.qss",  true,  true  },
+	/* DANSLE_RUSH_DARK */ { "DansLeRuSH-Dark",   ":/qss/common.qss",  true,  true  },
+	/* DEEP_BLACK */       { "Deep Black",        ":/qss/common.qss",  true,  true  },
+	/* LAVENDER */         { "lavender",          ":/qss/common.qss",  true,  false },
+	/* HOT_FUDGE_SUNDAE */ { "HotFudgeSundae",    ":/qss/common.qss",  true,  true  },
+	/* MISTY_ROSE */       { "misty rose",        ":/qss/common.qss",  true,  false },
+	/* MONO_INDUSTRIAL */  { "Mono Industrial",   ":/qss/common.qss",  true,  true  },
+	/* MONOKAI */          { "Monokai",           ":/qss/common.qss",  true,  true  },
+	/* OBSIDIAN */         { "Obsidian",          ":/qss/common.qss",  true,  true  },
+	/* PLASTIC_CODE */     { "Plastic Code Wrap", ":/qss/common.qss",  true,  true  },
+	/* RUBY_BLUE */        { "Ruby Blue",         ":/qss/common.qss",  true,  true  },
+	/* TWILIGHT */         { "Twilight",          ":/qss/common.qss",  true,  true  },
+	/* VIBRANT_INK */      { "Vibrant Ink",       ":/qss/common.qss",  true,  true  },
+	/* YELLOW_RICE */      { "yellow rice",       ":/qss/common.qss",  true,  false },
+};
 
 StyleSet::StyleSet()
 {
@@ -64,32 +89,6 @@ void StyleSet::init()
 
 }
 
-void StyleSet::setCommonStyle(QColor foldfgColor_, QColor foldbgColor_, QColor marginsBackgroundColor_, QString colorName)
-{
-	foldfgColor = foldfgColor_;
-	foldbgColor = foldbgColor_;
-	marginsBackgroundColor = marginsBackgroundColor_;
-
-	QFile file(":/qss/lightbluestyle.qss"); //qss文件路径:/lightblue.qss
-	QString styleSheet;
-	if (file.open(QIODevice::Text | QIODevice::ReadOnly))
-	{
-		styleSheet = file.readAll();
-		QPalette palette;
-		palette.setColor(QPalette::Window, foldbgColor_);
-		palette.setColor(QPalette::Base, foldbgColor_);
-		palette.setColor(QPalette::Button, foldbgColor_);
-		qApp->setPalette(palette);
-
-		if (colorName != "#EAF7FF")
-		{
-			styleSheet.replace("#EAF7FF", colorName);
-		}
-		qApp->setStyleSheet(styleSheet);
-	}
-	file.close();
-}
-
 void StyleSet::setSkin(int id)
 {
 	m_curStyleId = id;
@@ -97,38 +96,103 @@ void StyleSet::setSkin(int id)
 	StyleSet::init();
 	loadGolbalStyle();
 
-	switch (id)
-	{
-	case DEFAULT_SE:
-		setDefaultStyle();
-		break;
-	case BESPIN:
-	case BLACK_BOARD:
-	case BLUE_LIGHT:
-	case CHOCO:
-	case DANSLE_RUSH_DARK:
-	case DEEP_BLACK:
-	case LAVENDER:
-	case HOT_FUDGE_SUNDAE:
-	case MISTY_ROSE:
-	case MONO_INDUSTRIAL:
-	case MONOKAI:
-	case OBSIDIAN:
-	case PLASTIC_CODE:
-	case RUBY_BLUE:
-	case TWILIGHT:
-	case VIBRANT_INK:
-	case YELLOW_RICE:
-		setCommonStyle();
-		break;
-	case MAX_SE:
-		break;
-	default:
-		break;
-	}
+	applyTheme();
 }
 
-//重新加载Global全局风格
+// Переопределение скина интерфейса: переприменяет QSS текущей темы,
+// не трогая цветовую схему редактора
+void StyleSet::setUiSkin(int skin)
+{
+	if (m_uiSkin == skin)
+	{
+		return;
+	}
+	m_uiSkin = skin;
+	applyTheme();
+}
+
+static void applyLightPalette()
+{
+	QPalette palette;
+	palette.setColor(QPalette::Window, QColor(0xf0, 0xf0, 0xf0));
+	palette.setColor(QPalette::Base, QColor(0xff, 0xff, 0xff));
+	palette.setColor(QPalette::Button, QColor(0xf0, 0xf0, 0xf0));
+	qApp->setPalette(palette);
+}
+
+static void applyDarkPalette()
+{
+	QPalette palette;
+	palette.setColor(QPalette::Window, QColor(0x2d, 0x2d, 0x30));
+	palette.setColor(QPalette::WindowText, QColor(0xe6, 0xe6, 0xe6));
+	palette.setColor(QPalette::Base, QColor(0x25, 0x25, 0x26));
+	palette.setColor(QPalette::Text, QColor(0xe6, 0xe6, 0xe6));
+	palette.setColor(QPalette::Button, QColor(0x3e, 0x3e, 0x42));
+	palette.setColor(QPalette::ButtonText, QColor(0xe6, 0xe6, 0xe6));
+	palette.setColor(QPalette::ToolTipBase, QColor(0x2d, 0x2d, 0x30));
+	palette.setColor(QPalette::ToolTipText, QColor(0xe6, 0xe6, 0xe6));
+	qApp->setPalette(palette);
+}
+
+// Применение темы: палитра приложения + QSS. Скин интерфейса (UiSkin)
+// переопределяет QSS темы, цвета редактора при этом не меняются.
+void StyleSet::applyTheme()
+{
+	QString qssPath = s_themeInfos[m_curStyleId].qssPath;
+	bool useLexerColors = s_themeInfos[m_curStyleId].useLexerColors;
+	bool dark = s_themeInfos[m_curStyleId].isDark;
+
+	if (m_uiSkin == UI_SKIN_LIGHT)
+	{
+		qssPath = ":/qss/mystyle.qss";
+		useLexerColors = false;
+	}
+	else if (m_uiSkin == UI_SKIN_DARK)
+	{
+		qssPath = ":/qss/dark.qss";
+		useLexerColors = false;
+		dark = true;
+	}
+
+	// Палитра: тёмная только у явно выбранного тёмного скина интерфейса.
+	// В режиме «как у схемы» палитра остаётся светлой — иначе нативно
+	// рисуемые виджеты (меню, некоторые кнопки) получают тёмный фон
+	// с тёмным же текстом (подстановка цветов лексера в QSS ненадёжна).
+	if (m_uiSkin == UI_SKIN_DARK)
+	{
+		applyDarkPalette();
+	}
+	else
+	{
+		applyLightPalette();
+	}
+
+	if (qssPath.isEmpty())
+	{
+		return;
+	}
+
+	QFile file(qssPath);
+	if (!file.open(QIODevice::Text | QIODevice::ReadOnly))
+	{
+		return;
+	}
+
+	QString styleSheet = file.readAll();
+	if (useLexerColors)
+	{
+		// В common.qss цвета текста и фона подставляются из глобального лексера
+		styleSheet.replace("#ffffff", s_global_style->default_style.fgColor.name());
+		styleSheet.replace("#444444", s_global_style->default_style.bgColor.name());
+		if (dark)
+		{
+			styleSheet.replace("#00CCFF", "#0000ff");
+		}
+	}
+	qApp->setStyleSheet(styleSheet);
+}
+
+// Перезагрузка глобального стиля Global
 void StyleSet::reloadGolbalStyleFromSetFile()
 {
 	loadGolbalStyle();
@@ -140,7 +204,8 @@ void StyleSet::loadGolbalStyle()
 	QsciLexerGlobal* pGlobalLexer = dynamic_cast<QsciLexerGlobal*>(pLexer);
 	if (pGlobalLexer != nullptr)
 	{
-		//获取其属性颜色，然后填入。后续在ScintillaEditView中直接设置这些One_Stype_Info的属性值
+		// Берём его цветовые атрибуты и заполняем ими структуру.
+		// Далее ScintillaEditView напрямую выставляет эти One_Stype_Info.
 		One_Stype_Info* pAddr = &s_global_style->global_style;
 
 		for (int i = 0; i <= URL_HOVERRED; ++i)
@@ -158,209 +223,20 @@ QString StyleSet::getCurrentStyle()
 	return getStyleName(m_curStyleId);
 }
 
-//是否深色风格系列
+// Является ли текущая тема тёмной
 bool StyleSet::isCurrentDeepStyle()
 {
-	switch (m_curStyleId)
-	{
-	case DEFAULT_SE:
-	case BLUE_LIGHT:
-	case YELLOW_RICE:
-	case MISTY_ROSE:
-	case LAVENDER:
-		return false;
-
-	case BESPIN:
-	case BLACK_BOARD:
-	case CHOCO:
-	case DANSLE_RUSH_DARK:
-	case DEEP_BLACK:
-	case HOT_FUDGE_SUNDAE:
-	case MONO_INDUSTRIAL:
-	case MONOKAI:
-	case OBSIDIAN:
-	case PLASTIC_CODE:
-	case RUBY_BLUE:
-	case TWILIGHT:
-	case VIBRANT_INK:
-		return true;
-
-	default:
-		break;
-	}
-	return false;
+	return s_themeInfos[m_curStyleId].isDark;
 }
 
 QString StyleSet::getStyleName(int styleId)
 {
-	static const QString style[MAX_SE] = { "Default","Bespin","Black board","Blue light",\
-		"Choco","DansLeRuSH-Dark",\
-		"Deep Black","lavender","HotFudgeSundae","misty rose",\
-		"Mono Industrial","Monokai","Obsidian","Plastic Code Wrap",\
-		"Ruby Blue","Twilight","Vibrant Ink",\
-	"yellow rice" };
-
-	return style[styleId];
+	return s_themeInfos[styleId].name;
 }
 
 void StyleSet::setCurrentStyle(int themes)
 {
 	setSkin(themes);
-}
-
-void StyleSet::setDefaultStyle()
-{
-	m_curStyleId = DEFAULT_SE;
-
-	foldfgColor = QColor(0xe9, 0xe9, 0xe9, 100);
-	foldbgColor = QColor(0xff, 0xff, 0xff);
-	marginsBackgroundColor = QColor(0xf0f0f0);
-	bookmarkBkColor = QColor(0xececec);
-
-	QFile file(":/qss/mystyle.qss"); //qss文件路径:/lightblue.qss
-	QString styleSheet;
-	if (file.open(QIODevice::Text | QIODevice::ReadOnly))
-	{
-		styleSheet = file.readAll();
-		QPalette palette;
-		palette.setColor(QPalette::Window, QColor(0xf0, 0xf0, 0xf0));
-		palette.setColor(QPalette::Base, QColor(0xff, 0xff, 0xff));
-		palette.setColor(QPalette::Button, QColor(0xf0, 0xf0, 0xf0));
-		qApp->setPalette(palette);
-		qApp->setStyleSheet(styleSheet);
-	}
-	file.close();
-}
-
-void StyleSet::setLightStyle()
-{
-	//m_curStyleId = LIGHT_SE;
-	bookmarkBkColor = QColor(0xE0F3Fc);
-	setCommonStyle(QColor(0xea, 0xf7, 0xff, 100), QColor(0xeaf7ff), QColor(0xe8f5fd), "#EAF7FF");
-}
-
-void StyleSet::setThinBlueStyle()
-{
-	//m_curStyleId = THIN_BLUE_SE;
-	bookmarkBkColor = QColor(0xE3e0F0);
-	setCommonStyle(QColor(0xd7, 0xe3, 0xf4, 100), QColor(0xd7e3f4), QColor(0xd5e1f1), "#D7E3F4");
-}
-
-//纸黄
-void StyleSet::setThinYellowStyle()
-{
-	//m_curStyleId = THIN_YELLOW_SE;
-	bookmarkBkColor = QColor(0xF4F0E0);
-	setCommonStyle(QColor(0xf9, 0xf0, 0xe1, 100), QColor(0xf9f0e1), QColor(0xf7f0e0), "#F9F0E1");
-}
-
-//宣纸黄
-void StyleSet::setRiceYellowStyle()
-{
-	//m_curStyleId = RICE_YELLOW_SE;
-	bookmarkBkColor = QColor(0xF0F0E8);
-	setCommonStyle(QColor(0xf6, 0xf3, 0xea, 100), QColor(0xf6f3ea), QColor(0xf4f1e9), "#F6F3EA");
-}
-
-//银色
-void StyleSet::setSilverStyle()
-{
-	//m_curStyleId = SILVER_SE;
-	bookmarkBkColor = QColor(0xE4E4E4);
-	setCommonStyle(QColor(0xe9, 0xe8, 0xe4, 100), QColor(0xe9e8e4), QColor(0xe7e6e2), "#E9E8E4");
-}
-
-//谈紫色#FFF0F5
-void StyleSet::setLavenderBlushStyle()
-{
-	//m_curStyleId = LAVENDER_SE;
-	bookmarkBkColor = QColor(0xFCF0F0);
-	setCommonStyle(QColor(0xff, 0xf0, 0xf5, 100), QColor(0xFFF0F5), QColor(0xFdF0F3), "#FFF0F5");
-}
-
-//MistyRose
-void StyleSet::setMistyRoseStyle()
-{
-	//m_curStyleId = MISTYROSE_SE;
-	bookmarkBkColor = QColor(0xFCE0E0);
-	setCommonStyle(QColor(0xff, 0xe4, 0xe1, 100), QColor(0xFFE4E1), QColor(0xFdE2E0), "#FFE4E1");
-}
-
-void StyleSet::setBlackStyle()
-{
-#if 0
-	m_curStyleId = BLACK_SE;
-	foldfgColor = QColor(0,0, 0);
-	foldbgColor = QColor(32, 32, 40);
-	
-	//注意暗黑模式是单独的窗口背景颜色。上面的foldbgColor决定了编辑器的背景颜色。
-	//暗黑模式窗体背景不完全是黑色，而是686868
-	QColor blackPaletteColor(68,68,68);
-
-	marginsBackgroundColor = QColor(57, 58, 60);
-	bookmarkBkColor = QColor(53,54,56);
-
-	QFile file(":/qss/black.qss"); //qss文件路径:/lightblue.qss
-	QString styleSheet;
-	if (file.open(QIODevice::Text | QIODevice::ReadOnly))
-	{
-		QPalette palette;
-		palette.setColor(QPalette::Window, blackPaletteColor);
-		palette.setColor(QPalette::Base, blackPaletteColor);
-		palette.setColor(QPalette::Button, blackPaletteColor);
-
-		qApp->setPalette(palette);
-
-		styleSheet = file.readAll();
-
-		qApp->setStyleSheet(styleSheet);
-	}
-	file.close();
-#endif
-
-	m_curStyleId = BLACK_SE;
-
-	foldfgColor = QColor(0xe9, 0xe9, 0xe9, 100);
-	foldbgColor = QColor(0xff, 0xff, 0xff);
-	marginsBackgroundColor = QColor(57, 58, 60);
-	bookmarkBkColor = QColor(53, 54, 56);
-
-	QFile file(":/qss/myblack.qss"); //qss文件路径:/lightblue.qss
-	QString styleSheet;
-	if (file.open(QIODevice::Text | QIODevice::ReadOnly))
-	{
-		styleSheet = file.readAll();
-		QPalette palette;
-		palette.setColor(QPalette::Window, QColor(0xf0, 0xf0, 0xf0));
-		palette.setColor(QPalette::Base, QColor(0xff, 0xff, 0xff));
-		palette.setColor(QPalette::Button, QColor(0xf0, 0xf0, 0xf0));
-		qApp->setPalette(palette);
-		qApp->setStyleSheet(styleSheet);
-	}
-	file.close();
-}
-void StyleSet::setCommonStyle()
-{
-	QFile file(":/qss/common.qss");
-	QString styleSheet;
-	if (file.open(QIODevice::Text | QIODevice::ReadOnly))
-	{
-		styleSheet = file.readAll();
-		styleSheet.replace("#ffffff", s_global_style->default_style.fgColor.name());
-		styleSheet.replace("#444444", s_global_style->default_style.bgColor.name());
-		if (isCurrentDeepStyle())
-		{
-			styleSheet.replace("#00CCFF", "#0000ff");
-		}
-		
-		QPalette palette;
-		palette.setColor(QPalette::Window, QColor(0xf0, 0xf0, 0xf0));
-		palette.setColor(QPalette::Base, QColor(0xff, 0xff, 0xff));
-		palette.setColor(QPalette::Button, QColor(0xf0, 0xf0, 0xf0));
-		qApp->setPalette(palette);
-		qApp->setStyleSheet(styleSheet);
-	}
-	file.close();
 }
 
 void StyleSet::setGlobalFgColor(int style, QColor color)

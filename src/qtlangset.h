@@ -84,6 +84,8 @@ private slots:
 	void slot_useAlobalFontItalic(bool);
 	void on_themesChange(int index);
 
+	void on_uiSkinChange(int index);
+
 	void on_showGlobalItem();
 
 

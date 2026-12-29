@@ -102,11 +102,8 @@
         <file>notepad/sign.png</file>
         <file>notepad/clearsign.png</file>
         <file>notepad/autosave.png</file>
-        <file>qss/lightblue/arrow_bottom.png</file>
-        <file>qss/lightblue/add_bottom.png</file>
         <file>qss/mystyle.qss</file>
-        <file>qss/lightbluestyle.qss</file>
-        <file>qss/lightblue/add_top.png</file>
+        <file>qss/dark.qss</file>
         <file>mac.icns</file>
         <file>Resources/img/register.png</file>
         <file>notepad/rightClose.png</file>
