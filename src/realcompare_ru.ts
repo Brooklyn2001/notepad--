@@ -1594,6 +1594,42 @@ Please save as a new file!</source>
 <source>JSON format error, please check!</source>
 <translation type="unfinished">Ошибка формата JSON, проверьте!</translation>
 </message>
+<message>
+<source>Save as Root</source>
+<translation>Сохранить с правами администратора</translation>
+</message>
+<message>
+<source>The file is not writable:
+%1
+
+Do you want to save it with root (administrator) privileges?</source>
+<translation>Файл недоступен для записи:
+%1
+
+Сохранить его с правами администратора (root)?</translation>
+</message>
+<message>
+<source>The helper for root saving (ndd-root-save) was not found. Please reinstall Notepad--.</source>
+<translation>Хелпер сохранения с правами root (ndd-root-save) не найден. Переустановите Notepad--.</translation>
+</message>
+<message>
+<source>Failed to prepare the temporary file for root saving.</source>
+<translation>Не удалось подготовить временный файл для сохранения с правами root.</translation>
+</message>
+<message>
+<source>pkexec is not available on this system.</source>
+<translation>pkexec недоступен в этой системе.</translation>
+</message>
+<message>
+<source>Saving with root privileges was cancelled.</source>
+<translation>Сохранение с правами администратора отменено.</translation>
+</message>
+<message>
+<source>Failed to save %1 with root privileges:
+%2</source>
+<translation>Не удалось сохранить %1 с правами root:
+%2</translation>
+</message>
 </context>
 <context>
 <name>CTipWin</name>

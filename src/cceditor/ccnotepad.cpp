@@ -63,6 +63,9 @@
 #include <QWidgetAction>
 #include <QListWidgetItem>
 #include <QLibrary>
+#ifndef Q_OS_WIN
+#include <QTemporaryFile>
+#endif
 
 #include "Sorters.h"
 
@@ -1040,6 +1043,114 @@ int CCNotePad::runAsAdmin(const QString& filePath)
 		exit(0);*/
 		return 1;
 	}
+}
+#endif
+
+#ifndef Q_OS_WIN
+// Сохранение файла с правами root через pkexec (Linux).
+// Содержимое пишется во временный файл, затем хелпер ndd-root-save (под root через
+// pkexec) атомарно подставляет его на место цели, сохраняя права/владельца.
+// Возвращает true, только если файл реально сохранён.
+bool CCNotePad::saveFileWithRootPrivileges(const QString& fileName, ScintillaEditView* pEdit)
+{
+	static const QString helperName = QStringLiteral("ndd-root-save");
+
+	// Хелпер: рядом с exe (локальный запуск из каталога сборки) или из установки
+	QStringList candidates = {
+		QCoreApplication::applicationDirPath() + QLatin1Char('/') + helperName,
+		QCoreApplication::applicationDirPath() + QStringLiteral("/../libexec/notepad--/") + helperName,
+		QStringLiteral("/usr/libexec/notepad--/") + helperName,
+		QStringLiteral("/usr/local/libexec/notepad--/") + helperName,
+	};
+
+	QString helperPath;
+	for (const QString& candidate : std::as_const(candidates))
+	{
+		QFileInfo fi(candidate);
+		if (fi.exists() && fi.isExecutable())
+		{
+			helperPath = fi.canonicalFilePath();
+			break;
+		}
+	}
+
+	if (helperPath.isEmpty())
+	{
+		QMessageBox::warning(this, tr("Save as Root"), tr("The helper for root saving (ndd-root-save) was not found. Please reinstall Notepad--."));
+		return false;
+	}
+
+	if (QMessageBox::Yes != QMessageBox::question(this, tr("Save as Root"),
+		tr("The file is not writable:\n%1\n\nDo you want to save it with root (administrator) privileges?").arg(fileName),
+		QMessageBox::Yes | QMessageBox::No, QMessageBox::No))
+	{
+		return false;
+	}
+
+	// Формируем содержимое так же, как в обычном saveWork (кодировка + BOM)
+	const QString textOut = pEdit->text();
+	CODE_ID dstCode = static_cast<CODE_ID>(pEdit->property(Edit_Text_Code).toInt());
+	CODE_ID saveCode = dstCode;
+	switch (dstCode)
+	{
+	case CODE_ID::UNICODE_BE:
+	case CODE_ID::UNICODE_LE:
+	case CODE_ID::UTF8_BOM:
+	case CODE_ID::GBK:
+	case CODE_ID::BIG5:
+	case CODE_ID::CP1251:
+	case CODE_ID::CP866:
+	case CODE_ID::KOI8_R:
+	case CODE_ID::ISO8859_5:
+		break;
+	default:
+		saveCode = CODE_ID::UTF8_NOBOM;
+		break;
+	}
+
+	QByteArray dataToSave = Encode::getEncodeStartFlagByte(dstCode);
+	dataToSave += Encode::fromUnicode(saveCode, textOut);
+
+	QTemporaryFile tmpFile(QDir::tempPath() + QStringLiteral("/ndd-XXXXXX"));
+	tmpFile.setAutoRemove(false);
+	if (!tmpFile.open() || tmpFile.write(dataToSave) != dataToSave.size())
+	{
+		QMessageBox::warning(this, tr("Save as Root"), tr("Failed to prepare the temporary file for root saving."));
+		return false;
+	}
+	const QString tmpPath = tmpFile.fileName();
+	tmpFile.close();
+
+	QProcess pkexec;
+	pkexec.start(QStringLiteral("pkexec"), {helperPath, tmpPath, fileName});
+
+	bool saved = false;
+	if (!pkexec.waitForStarted())
+	{
+		QMessageBox::warning(this, tr("Save as Root"), tr("pkexec is not available on this system."));
+	}
+	else
+	{
+		pkexec.waitForFinished(-1);
+		const int exitCode = pkexec.exitCode();
+		if (pkexec.exitStatus() == QProcess::NormalExit && exitCode == 0)
+		{
+			saved = true;
+		}
+		else if (exitCode == 126 || exitCode == 127)
+		{
+			// Пользователь отменил ввод пароля / диалог закрыт
+			ui.statusBar->showMessage(tr("Saving with root privileges was cancelled."));
+		}
+		else
+		{
+			QMessageBox::warning(this, tr("Save as Root"),
+				tr("Failed to save %1 with root privileges:\n%2").arg(fileName, QString::fromLocal8Bit(pkexec.readAllStandardError())));
+		}
+	}
+
+	QFile::remove(tmpPath);
+	return saved;
 }
 #endif
 
@@ -5551,6 +5662,13 @@ bool  CCNotePad::saveFile(QString fileName, ScintillaEditView* pEdit, bool isBak
 		if (!power.testFlag(QFile::WriteUser))
 		{
 			//文件不能写
+#ifndef Q_OS_WIN
+			// Linux: предлагаем сохранить через pkexec (сохранение с правами root)
+			if (!isStatic && saveFileWithRootPrivileges(fileName, pEdit))
+			{
+				return true;
+			}
+#endif
 			QApplication::beep();
 			if (!isStatic)
 			{
@@ -5596,6 +5714,13 @@ bool  CCNotePad::saveFile(QString fileName, ScintillaEditView* pEdit, bool isBak
 			}
 			else
 			{
+#ifndef Q_OS_WIN
+				// Linux: отказ при открытии целевого файла — пробуем сохранить через pkexec
+				if (saveFileWithRootPrivileges(fileName, pEdit))
+				{
+					return true;
+				}
+#endif
 			QMessageBox::warning(this, tr("Error"), tr("Save File %1 failed. You may not have write privileges \nPlease save as a new file!").arg(fileName));
 		}
 		}

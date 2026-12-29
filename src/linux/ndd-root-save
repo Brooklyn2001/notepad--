@@ -1,0 +1,37 @@
+#!/bin/sh
+# ndd-root-save — сохранение файла с правами root (вызывается из Notepad-- через pkexec).
+# Использование: ndd-root-save <temp-file> <target-path>
+
+src="$1"
+dst="$2"
+
+if [ -z "$src" ] || [ -z "$dst" ]; then
+    echo "usage: ndd-root-save <temp-file> <target-path>" >&2
+    exit 2
+fi
+
+if [ ! -f "$src" ]; then
+    echo "temp file not found: $src" >&2
+    exit 3
+fi
+
+if [ -e "$dst" ]; then
+    # Перезапись через cat: сохраняет inode, права и владельца целевого файла
+    if ! cat "$src" > "$dst"; then
+        echo "failed to write: $dst" >&2
+        exit 1
+    fi
+else
+    # Новый файл: создаём с разумными правами
+    dst_dir=$(dirname -- "$dst")
+    if [ ! -d "$dst_dir" ]; then
+        echo "target directory not found: $dst_dir" >&2
+        exit 4
+    fi
+    if ! install -m 0644 "$src" "$dst"; then
+        echo "failed to create: $dst" >&2
+        exit 1
+    fi
+fi
+
+exit 0

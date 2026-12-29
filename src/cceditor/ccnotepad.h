@@ -126,6 +126,8 @@ public:
 #ifdef Q_OS_WIN
 	int runAsAdmin(const QString & filePath);
 	void checkAppFont();
+#else
+	bool saveFileWithRootPrivileges(const QString & fileName, ScintillaEditView* pEdit);
 #endif
 
 	void syncCurSkinToMenu(int id);

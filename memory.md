@@ -99,6 +99,19 @@
 - Адаптация comparePlus для Notepad++.
 - Оригинал: `github.com/pnedev/comparePlus`.
 
+## Сохранение с правами root (Linux, 30.12.2026)
+- Файл без прав на запись → диалог «Сохранить с правами администратора» → содержимое
+  во временный файл → `pkexec <helper> tmp target` (аналог Windows `runAsAdmin`).
+- Хелпер `src/linux/ndd-root-save` (перезапись через `cat` — сохраняет inode/права/
+  владельца; новый файл — `install -m 0644`). При install → `libexec/notepad--/`;
+  POST_BUILD копия рядом с exe для локального запуска (chmod через `cmake -E env`,
+  т.к. `cmake -E chmod` отсутствует в CMake Gentoo).
+- Polkit-политика `src/linux/com.notepadndd.ndd.policy` (текст диалога аутентификации,
+  scoped через `org.freedesktop.policykit.exec.path`) → `share/polkit-1/actions`.
+- Код: `CCNotePad::saveFileWithRootPrivileges` (ccnotepad.cpp; `#ifndef Q_OS_WIN`),
+  перехваты в `saveFile`: пре-чек `WriteUser` и ошибка открытия цели.
+- pkexec exit 126/127 = пользователь отменил ввод пароля.
+
 ## Git
 - Коммиты — **на русском**.
 - `AGENTS.md`/`rules.md`/`memory.md` — общие для Windows/Linux, отслеживаются git'ом;

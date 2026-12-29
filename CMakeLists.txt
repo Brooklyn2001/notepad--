@@ -106,6 +106,18 @@ add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         "$<TARGET_FILE_DIR:${PROJECT_NAME}>/themes"
     COMMENT "Копирование themes рядом с бинарником")
 
+# Хелпер сохранения с правами root: кладём рядом с exe (для локального запуска
+# из каталога сборки; при install ставится в libexec/notepad--)
+if(CMAKE_HOST_UNIX)
+    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${PROJECT_SOURCE_DIR}/src/linux/ndd-root-save"
+            "$<TARGET_FILE_DIR:${PROJECT_NAME}>/ndd-root-save"
+        # cmake -E chmod недоступен в этом CMake (Gentoo) — chmod через env
+        COMMAND ${CMAKE_COMMAND} -E env chmod 755
+            "$<TARGET_FILE_DIR:${PROJECT_NAME}>/ndd-root-save")
+endif()
+
 # --- Тесты (QTest + CTest) ---
 option(BUILD_TESTING "Build unit tests" ON)
 if(BUILD_TESTING)
@@ -129,6 +141,12 @@ if(CMAKE_HOST_UNIX)
                 DESTINATION "bin/plugin")
         endif()
     endif()
+
+    # Сохранение с правами root через pkexec: хелпер + polkit-политика
+    install(PROGRAMS ${PROJECT_SOURCE_DIR}/src/linux/ndd-root-save
+        DESTINATION "libexec/notepad--")
+    install(FILES ${PROJECT_SOURCE_DIR}/src/linux/com.notepadndd.ndd.policy
+        DESTINATION "share/polkit-1/actions")
 
     include(${PROJECT_SOURCE_DIR}/cmake/deb_package_config.cmake)
     include(CPack)
