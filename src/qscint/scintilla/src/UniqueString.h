@@ -9,6 +9,8 @@
 #ifndef UNIQUESTRING_H
 #define UNIQUESTRING_H
 
+#include <cstring>
+
 namespace Scintilla {
 
 using UniqueString = std::unique_ptr<const char[]>;
