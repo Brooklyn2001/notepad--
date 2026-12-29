@@ -479,6 +479,8 @@ compile_commands.json
 # Файлы LLM
 .mimocode/
 CLAUDE.md
+# AGENTS.md/rules.md/memory.md НЕ игнорируются: единые для Windows/Linux,
+# отслеживаются git'ом (см. заголовок AGENTS.md)
 #AGENTS.md
 #rules.md
 #memory.md

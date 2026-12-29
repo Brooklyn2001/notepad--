@@ -1,9 +1,14 @@
 # AGENTS.md — Руководство для агентов по работе с проектом Notepad-- (ndd)
 
 Место этого файла: корень репозитория. Он обязателен к прочтению агентом до начала
-любой работы. Правила и архитектурные факты могут дублироваться в `rules.md` (жёсткие
+любой работы. Правила и архитектурные факты дублируются в `rules.md` (жёсткие
 запреты/обязанности) и `memory.md` (памятка фактов) — при расхождении приоритет у
 `AGENTS.md` как главного файла конвенций.
+
+**Файлы `AGENTS.md`, `rules.md`, `memory.md` — единые для всех рабочих копий
+(Windows и Linux) и отслеживаются git'ом.** Они написаны платформо-нейтрально:
+команд сборки и путей приведены варианты для обеих сред. Правки в них коммить
+вместе с кодом (сообщения коммитов — на русском).
 
 ## Оптимизация контекста и правила работы агента (Kimi Code)
 
@@ -40,14 +45,15 @@ Notepad-- (ndd) — лёгкий кроссплатформенный текст
 (Windows / macOS / Linux, включая UOS, Kylin, openKylin). Наследие китайского
 upstream `cxasm/notepad--`.
 
-Текущий репозиторий (`C:\LLM\ndd`) — **новый форк** и является активным рабочим
-проектом. Он получил: русскую локализацию (локализация UI + QScintilla), CMake-систему
-сборки и плагины.
+Репозиторий — **новый форк**, активный рабочий проект. Он получил: русскую
+локализацию (локализация UI + QScintilla), CMake-систему сборки и плагины.
 
 ## Рабочие копии репозитория
 
-- `C:\LLM\ndd` (Windows) и `/home/brooklyn/src/ndd` (Linux, Gentoo) — **активный**
-  проект (ветка `master`), один и тот же репозиторий на разных машинах.
+- `C:\LLM\ndd` (Windows) и `/home/brooklyn/src/ndd` (Linux, Gentoo) — **активные**
+  рабочие копии одного репозитория (ветка `master`, remote `origin` →
+  `https://github.com/Brooklyn2001/notepad--`). Перед началом работы делай
+  `git fetch`/`git status`, чтобы не оперировать устаревшим состоянием.
 - `C:\src\notepad--` — старый проект (ветка `main`), домашняя площадка оригинальной
   русской локализации. Используется как источник при миграции, но сам не правится.
 
@@ -57,12 +63,10 @@ upstream `cxasm/notepad--`.
 Qt6** (решение пользователя от 23.12.2026); Qt5-ветка и `QT_VERSION`-guard'ы удалены
 из кода приложения/плагинов. Зависимость `Qt6::Core5Compat` удалена: `QTextCodec`
 заменён на `QStringDecoder`/`QStringEncoder`, для произвольных кодировок нужен Qt6 с ICU.
-Порт под Qt6 выполнен и проверен **22.12.2026**, отказ от Core5Compat — **23.12.2026**
-на Linux (Gentoo, Qt 6.11.3, GCC 16, CMake 4.3.5): приложение, qscint и все плагины
-собираются, приложение запускается, плагины загружаются, тесты кодировок проходят.
 
 Пресеты (`CMakePresets.json`): `windows-x64`, `windows-x64-qt6`, `linux-x64`,
-`linux-x64-qt6` — все под Qt6. Пресеты `*-qt6` пишут в каталог `build-qt6`.
+`linux-x64-qt6` — все под Qt6. Пресеты `*-qt6` пишут в каталог `build-qt6`,
+без суффикса — в `build`.
 
 ```powershell
 # Windows x64 (MSVC 2022 + Qt6); пресет задаёт CMAKE_PREFIX_PATH
@@ -79,8 +83,8 @@ cmake --build --preset linux-x64-qt6
 ```
 
 - QScintilla собирается **из исходников** (`add_subdirectory(src/qscint)`), таргет `qscint`
-  → `qmyedit_qt6.lib` / `libqmyedit_qt6.a` (статическая библиотека; PIC вклюён —
-  она линкуется в плагины-.so/DLL).
+  → `qmyedit_qt6.lib` (Windows) / `libqmyedit_qt6.a` (Linux; PIC включён — она линкуется
+  в плагины-.so/DLL).
 - Вендоренная QScintilla: **2.14.1 целиком** (ядро Scintilla 5.2.2), декабрь 2026 —
   миграция с форкового дерева 2.13.1: перенесены все форковые расширения
   (`LangType`, `lexerTag`, `setCurThemes`, user-keywords, комментарии, universal-стили,
@@ -97,7 +101,8 @@ cmake --build --preset linux-x64-qt6
 - Главный исполняемый файл: `build/Release/NotePad--.exe` (Windows) /
   `build-qt6/NotePad--` (Linux).
 - Приложение ищет плагины в `<appDir>/plugin`. При локальном запуске из каталога
-  сборки нужен симлинк `build-qt6/plugin → bin/plugin` (уже создан).
+  сборки нужен симлинк `build-qt6/plugin → bin/plugin` (Linux; на Windows при
+  локальном запуске копируй/симлинкуй `bin/plugin` рядом с exe).
 - Модули Qt6: Core Gui Widgets Concurrent Network PrintSupport Xml Sql LinguistTools
   (+ Test для тестов). Core5Compat и XmlPatterns больше не используются.
 - Тесты кодировок: `ctest --test-dir build-qt6 --output-on-failure` (таргет
@@ -121,6 +126,14 @@ member not allowed`. Не включайте его обратно и не уд�
 - Linux: находится автоматически через таргет `Qt6::lrelease` (пакет qttools).
 - Корневой CMakeLists сам генерирует `.qm` из `src/*.ts` при сборке.
 
+### Сборка/установка в Gentoo (Linux)
+
+- Оверлей `brooklyn`: `app-editors/ndd`, ebuild `ndd-2.1.0.ebuild` (git-r3,
+  `EGIT_COMMIT="v2.1.0"`). Установка: `emerge --oneshot --verbose app-editors/ndd`.
+- Ebuild ставит бинарник в `/usr/bin`, плагины в `/usr/bin/plugin`, справочник
+  `NppEdiAnalyzer.db` — рядом с плагином ndd-edi (копия из `files/` оверлея
+  имеет приоритет над копией из репозитория).
+
 ## Структура исходников (`src/`)
 
 - `cceditor/` — главный класс `CCNotePad` (главное окно), `filemanager` (файловый менеджер).
@@ -133,7 +146,8 @@ member not allowed`. Не включайте его обратно и не уд�
 - `Resources/`, `themes/`, `qss/` — иконки, темы оформления.
   `src/themes/<имя>/` — шаблоны цветовых схем (*.ini); приложение читает их из
   `<appDir>/themes` (CMake копирует POST_BUILD и при install). Пользовательские
-  копии — `%APPDATA%/notepad/userstyle/<имя>/` (создаются диалогом стилей из
+  копии — каталог `notepad/userstyle/<имя>/` (относительный путь, рядом с рабочим
+  каталогом приложения; создаются диалогом стилей из
   шаблонов; без `<appDir>/themes` не создавать — иначе в конфиг пишутся
   дефолтные цвета, см. защиту в `QtLangSet::createOneLangStyleFromThemes`).
 - `plugin/ndd-jstool/`, `plugin/ndd-xmltool/`, `plugin/ndd-compareplus/`, `plugin/ndd-edi/` —
@@ -212,7 +226,8 @@ NDD_PROC_MAIN(QWidget*, const QString&,
   репозитория вслепую: `ccnotepad.cpp` в новом и старом проекте расходятся
   (новый новее и длиннее).
 - **Сохраняйте форматирование файлов**: большинство исходников `src/` — CRLF + табы
-  (часть с UTF-8 BOM). Не меняйте переносы строк/отступы при правках.
+  (часть с UTF-8 BOM). Не меняйте переносы строк/отступы при правках. Файлы
+  `AGENTS.md`/`rules.md`/`memory.md` — LF.
 - **Только Qt6**: используйте нативный Qt6 API (`QStringDecoder`/`QStringEncoder`
   вместо `QTextCodec`, `std::as_const` вместо `qAsConst`, range-for вместо `foreach`,
   `QRegularExpression` вместо `QRegExp`). Qt5-ветка удалена; новые `QT_VERSION`-guard'ы
@@ -229,7 +244,15 @@ NDD_PROC_MAIN(QWidget*, const QString&,
 ## Git / контроль версий
 
 - **Сообщения коммитов пишите на русском** (инструкция пользователя).
-- Файлы правил `AGENTS.md`, `rules.md`, `memory.md` и каталог `.mimocode/` — **локальные
-  для агента** и добавлены в `.gitignore` (не коммитятся в общий репозиторий). Это
-  сделано осознанно: `memory.md` содержит персональные заметки.
+- Файлы правил `AGENTS.md`, `rules.md`, `memory.md` — **отслеживаются git'ом и едины
+  для Windows/Linux**: коммитьте изменения в них вместе с кодом. Каталог
+  `.mimocode/` — локальный, не коммитится.
 - Активный upstream-remote текущего репозитория: `origin` → `https://github.com/Brooklyn2001/notepad--`.
+
+## Project-Specific Build Rules
+
+- Build only the modified target during iteration:
+  - Linux: `cmake --build build-qt6 --target <target_name> -j$(nproc)`
+  - Windows: `cmake --build build --config Release --target <target_name>`
+- Run full project build and `ctest --output-on-failure` only after individual target
+  compilation succeeds.

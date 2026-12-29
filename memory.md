@@ -47,8 +47,8 @@
 - Главное окно: `src/cceditor/ccnotepad.{h,cpp}` (~10K строк).
 - Редактор: `src/scintillaeditview.cpp` (~124 KB).
 - Ресурсы .qm: `src/RealCompare.qrc`.
-- QScintilla: база 2.13.1, метка версии **2.14.1** (частичный бэкпорт 24.12.2026:
-  лексеры HEX/SREC/TEKHEX, отключён `assert` в `LexAccessor.h`; ядро Scintilla старое).
+- QScintilla: **2.14.1 целиком** (ядро Scintilla 5.2.2), миграция с форкового
+  дерева 2.13.1 — все форковые расширения перенесены (см. AGENTS.md «Сборка»).
 - Формат исходников `src/`: преимущественно CRLF + табы, часть с UTF-8 BOM — сохранять.
 
 ## Статус переноса
@@ -57,7 +57,8 @@
 - ✅ Плагины `ndd-jstool`, `ndd-xmltool`, `ndd-compareplus` перенесены.
 - ✅ Плагин `ndd-edi` (EDI-анализатор) создан и собран как DLL.
 - ✅ Починен `src/qscint/src/Qsci/qsciglobal.h` (статическая сборка).
-- ✅ Созданы `AGENTS.md`, `rules.md`, `memory.md` (локальные, в `.gitignore`).
+- ✅ Созданы `AGENTS.md`, `rules.md`, `memory.md` — единые для Windows/Linux,
+  отслеживаются git'ом (с 30.12.2026; ранее были локальными).
 
 ## Порт под Qt6 (22–23.12.2026, Linux; финализирован как Qt6-only)
 - ✅ Полная сборка `linux-x64-qt6` без ошибок; запуск offscreen; все 4 плагина
@@ -80,11 +81,10 @@
 - ✅ 26.12.2026: версия синхронизирована с тегом — `project(... VERSION 2.1.0)`,
   CPack (NSIS/deb), `VersionStr` в `src/rcglobal.h`, ebuild переименован в
   `ndd-2.1.0.ebuild` (EGIT_COMMIT="v2.1.0"), добавлена запись в `changelog.txt`.
+- ✅ 30.12.2026: фикс сборки свежим тулчейном Gentoo (GCC 16.2) — `#include <cstring>`
+  в `src/qscint/scintilla/src/UniqueString.h` (strlen без объявления); тег `v2.1.0`
+  перенесён на коммит с фиксом.
 - ⚠️ Функциональное UI-тестирование (кодировки, EDI) не покрыто offscreen-тестом.
-- ⚠️ `AGENTS.md`/`rules.md`/`memory.md`/`ROADMAP_RU.md` задокументированы как
-  локальные (в `.gitignore`, не коммитятся), но фактически **отслеживаются git'ом**:
-  записи в `.gitignore` закомментированы (`#AGENTS.md` и т.д.). Либо вернуть их
-  в `.gitignore` и убрать из индекса, либо поправить формулировки в правилах.
 
 ## Плагин ndd-edi
 - Адаптация NppEdiAnalyzer → Notepad--, C++/Qt (нативный, не C#).
@@ -101,5 +101,8 @@
 
 ## Git
 - Коммиты — **на русском**.
-- Файлы правил + `.mimocode/` в `.gitignore` (не коммитятся).
+- `AGENTS.md`/`rules.md`/`memory.md` — общие для Windows/Linux, отслеживаются git'ом;
+  каталог `.mimocode/` в `.gitignore` (не коммитится).
 - Remote: `origin` → `github.com/Brooklyn2001/notepad--`.
+- Рабочие копии: `C:\LLM\ndd` (Windows) и `/home/brooklyn/src/ndd` (Linux, Gentoo),
+  ветка `master`. Перед работой — `git fetch`/`git status`.
