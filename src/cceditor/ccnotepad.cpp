@@ -64,6 +64,7 @@
 #include <QListWidgetItem>
 #include <QLibrary>
 #include <QTemporaryFile>
+#include <QUuid>
 
 #include "Sorters.h"
 
@@ -1088,14 +1089,18 @@ bool CCNotePad::saveFileWithAdminPrivileges(const QString& fileName, ScintillaEd
 	QByteArray dataToSave = Encode::getEncodeStartFlagByte(dstCode);
 	dataToSave += Encode::fromUnicode(saveCode, textOut);
 
-	QTemporaryFile tmpFile(QDir::tempPath() + QStringLiteral("/ndd-XXXXXX"));
-	tmpFile.setAutoRemove(false);
-	if (!tmpFile.open() || tmpFile.write(dataToSave) != dataToSave.size())
+	// Обычный QFile вместо QTemporaryFile: хелпер под UAC должен читать файл
+	// без блокировок; имя уникальное, удаление — вручную после завершения.
+	const QString tmpPath = QDir::tempPath() + QStringLiteral("/ndd-")
+			+ QUuid::createUuid().toString(QUuid::Id128) + QStringLiteral(".tmp");
+	QFile tmpFile(tmpPath);
+	if (!tmpFile.open(QIODevice::WriteOnly | QIODevice::Truncate)
+			|| tmpFile.write(dataToSave) != dataToSave.size())
 	{
 		QMessageBox::warning(this, tr("Save as Root"), tr("Failed to prepare the temporary file for root saving."));
 		return false;
 	}
-	const QString tmpPath = tmpFile.fileName();
+	tmpFile.flush();
 	tmpFile.close();
 	const QString resultPath = tmpPath + QStringLiteral(".result");
 
@@ -5806,16 +5811,26 @@ bool  CCNotePad::saveFile(QString fileName, ScintillaEditView* pEdit, bool isBak
 		if (!isStatic)
 		{
 #ifdef Q_OS_WIN
-			// Открытие не удалось (обычно из-за прав): предлагаем сохранить
-			// с правами администратора через UAC-хелпер, без второй копии редактора.
-			if (QFileDevice::OpenError == file.error() && saveFileWithAdminPrivileges(fileName, pEdit))
+			// Отказ доступа Qt на Windows даёт PermissionsError (ERROR_ACCESS_DENIED),
+			// а не OpenError — учитываем оба кода.
+			const bool accessDenied = (QFileDevice::PermissionsError == file.error()
+					|| QFileDevice::OpenError == file.error());
+			// Swap-файл: молча возвращаем отказ — saveFile сам предложит
+			// сохранение цели через UAC-хелпер, без лишних диалогов.
+			if (isSwapFile && accessDenied)
+			{
+				return false;
+			}
+			// Прямая запись цели не удалась: предлагаем сохранить с правами
+			// администратора через UAC-хелпер, без второй копии редактора.
+			if (!isSwapFile && accessDenied && saveFileWithAdminPrivileges(fileName, pEdit))
 			{
 				return true;
 			}
 #endif
 			if (isSwapFile)
 			{
-				//如果是交换文件写失败，询问是否继续直接写文件
+				// Запись swap-файла не удалась: спрашиваем, писать ли цель напрямую
 				return (QMessageBox::Yes == QMessageBox::question(this, tr("Error"), tr("Save Swap File %1 failed. Write the target file directly ?").arg(fileName)));
 
 			}
@@ -5884,8 +5899,8 @@ bool  CCNotePad::saveFile(QString fileName, ScintillaEditView* pEdit, bool isBak
 	{
 		QString swapFilePath = getSwapFilePath(fileName);
 		QFile swapfile(swapFilePath);
-		//老文件则先写入交换文件，避免断电后破坏文件不能恢复
-		//再写入原本文件
+		// Для существующего файла сначала пишем swap-файл (защита от потери
+		// данных при сбое питания), затем сам целевой файл.
 		bool success = saveWork(swapfile, fileName, true);
 		if (success)
 		{
@@ -5900,6 +5915,20 @@ bool  CCNotePad::saveFile(QString fileName, ScintillaEditView* pEdit, bool isBak
 		{
 			return false;
 		}
+		}
+		else
+		{
+#ifdef Q_OS_WIN
+			// Запись swap не удалась (обычно нет прав на каталог, например
+			// C:\Windows): предлагаем сохранить цель через UAC-хелпер напрямую.
+			if (!isStatic && saveFileWithAdminPrivileges(fileName, pEdit))
+			{
+				return true;
+			}
+#endif
+			// Раньше здесь молча возвращался true — файл не сохранялся,
+			// но вкладка помечалась сохранённой.
+			return false;
 		}
 #ifdef _WIN32
 		//windows下面如果保存成功，则无条件删除swap文件，许多用户反感这个.swap文件存在
@@ -5998,7 +6027,10 @@ void CCNotePad::saveTabEdit(int tabIndex)
 		if (pEdit->property(Edit_File_New).toInt() >= 0)
 		{
 			QString filter("Text files (*.txt);;XML files (*.xml);;h files (*.h);;cpp file(*.cpp);;All types(*.*)");
-			QString fileName = QFileDialog::getSaveFileName(this, tr("Save File"), QString(), filter);
+			// Не нативный диалог: нативный Windows сам проверяет права на папку
+			// и не даёт выбрать защищённый каталог (C:\Windows) — сохранение
+			// с правами администратора через UAC-хелпер стало бы невозможным.
+			QString fileName = QFileDialog::getSaveFileName(this, tr("Save File"), QString(), filter, nullptr, QFileDialog::DontUseNativeDialog);
 			if (!fileName.isEmpty())
 			{
 				//如果已经打开过，则直接返回到当前文档
@@ -6165,7 +6197,9 @@ void CCNotePad::slot_actionSaveAsFile_toggle(bool /*checked*/)
 		if (pEdit->property(Edit_File_New).toInt() >= 0)
 		{
 			QString filter("Text files (*.txt);;XML files (*.xml);;h files (*.h);;cpp file(*.cpp);;All types(*.*)");
-			QString fileName = QFileDialog::getSaveFileName(this, tr("Save File As ..."),QString(), filter);
+			// Не нативный диалог: нативный Windows не даёт выбрать защищённый
+			// каталог (C:\Windows), блокируя сохранение через UAC-хелпер.
+			QString fileName = QFileDialog::getSaveFileName(this, tr("Save File As ..."),QString(), filter, nullptr, QFileDialog::DontUseNativeDialog);
 
 			if (!fileName.isEmpty())
 			{
@@ -6202,7 +6236,9 @@ void CCNotePad::slot_actionSaveAsFile_toggle(bool /*checked*/)
 			QString filter("Text files (*.txt);;XML files (*.xml);;h files (*.h);;cpp file(*.cpp);;All types(*.*)");
 
 			QString curFilePath = getFilePathProperty(pEdit);
-			QString fileName = QFileDialog::getSaveFileName(this, tr("Save File As ..."), curFilePath, filter);
+			// Не нативный диалог: нативный Windows не даёт выбрать защищённый
+			// каталог (C:\Windows), блокируя сохранение через UAC-хелпер.
+			QString fileName = QFileDialog::getSaveFileName(this, tr("Save File As ..."), curFilePath, filter, nullptr, QFileDialog::DontUseNativeDialog);
 
 			if (!fileName.isEmpty())
 			{

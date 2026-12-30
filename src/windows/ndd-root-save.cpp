@@ -17,6 +17,7 @@
 // (аналог install -m 0644).
 
 #include <windows.h>
+#include <cstdio>
 
 static void writeResult(const wchar_t* path, const char* text)
 {
@@ -54,12 +55,27 @@ int wmain(int argc, wchar_t* argv[])
     const wchar_t* dst = argv[2];
     const wchar_t* res = argv[3];
 
-    // Читаем временный файл целиком.
-    HANDLE hSrc = CreateFileW(src, GENERIC_READ, FILE_SHARE_READ, nullptr,
-                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    // Читаем временный файл целиком. Антивирус/индексатор может кратковременно
+    // держать файл открытым (ERROR_SHARING_VIOLATION) — повторяем попытки.
+    HANDLE hSrc = INVALID_HANDLE_VALUE;
+    DWORD srcError = 0;
+    for (int attempt = 0; attempt < 10; ++attempt)
+    {
+        hSrc = CreateFileW(src, GENERIC_READ, FILE_SHARE_READ, nullptr,
+                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (hSrc != INVALID_HANDLE_VALUE)
+            break;
+        srcError = GetLastError();
+        if (srcError != ERROR_SHARING_VIOLATION && srcError != ERROR_LOCK_VIOLATION)
+            break;
+        Sleep(200);
+    }
     if (hSrc == INVALID_HANDLE_VALUE)
     {
-        writeResult(res, "temp file not found");
+        char msg[1024];
+        snprintf(msg, sizeof(msg), "cannot open temp file '%ls' (Win32 error %lu)",
+                 src, srcError);
+        writeResult(res, msg);
         return 3;
     }
 
