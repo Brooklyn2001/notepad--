@@ -43,10 +43,15 @@ private:
     // Подключает обработчик двойного клика к редактору (повторный вызов безопасен:
     // слот — метод класса, поэтому Qt::UniqueConnection работает).
     void trackEditor(QsciScintilla *edit);
+    // Перестраивает дерево структуры документа в панели (edit == nullptr — текущий).
+    void rebuildStructure(QsciScintilla *edit = nullptr);
+    // Переход к сегменту в редакторе m_structEdit с центрированием строки.
+    void gotoSegment(int pos, int line);
 
     QString m_dbPath;                 // путь к NppEdiAnalyzer.db (в каталоге плагина)
     QWidget *m_pNotepad = nullptr;    // главное окно CCNotePad
     QPointer<QDockWidget> m_dock;     // докируемая панель Structure View
+    QPointer<QsciScintilla> m_structEdit; // редактор, по которому построено дерево
     EdiPanel *m_panel = nullptr;      // содержимое панели
     EdiAnalyzer m_analyzer;           // парсер + SQLite-доступ
 };

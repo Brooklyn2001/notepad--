@@ -34,6 +34,15 @@ struct EdiSegment
     QList<EdiElement> elements;
 };
 
+// Сегмент в структуре всего документа (дерево Structure View).
+struct EdiDocSegment
+{
+    QString tag;      // тег сегмента (UNB, UNH, BGM, ...)
+    QString preview;  // краткое содержимое (первый элемент)
+    int line = 0;     // строка документа (0-based)
+    int pos = 0;      // позиция начала сегмента в тексте (UTF-16)
+};
+
 // Парсинг строки EDIFACT-сегмента + сопоставление со справочником SQLite.
 class EdiAnalyzer
 {

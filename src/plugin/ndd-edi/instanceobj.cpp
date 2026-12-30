@@ -11,6 +11,7 @@
 #include <QMessageBox>
 #include <QApplication>
 #include <QByteArray>
+#include <algorithm>
 #include <functional>
 
 #include <qsciscintilla.h>
@@ -150,6 +151,85 @@ void InstanceObj::unFormatEdifact()
     edit->endUndoAction();
 }
 
+// Разбирает весь текст документа на сегменты EDIFACT/X12 для дерева структуры.
+// Терминатор "'", перед которым нечётное число '?', экранирован и терминатором
+// не считается (та же логика, что в findTerminator). Позиции — в UTF-16 (QString),
+// строки — 0-based; работает и для неформатированного документа в одну строку.
+static QList<EdiDocSegment> parseEdiSegments(const QString &text)
+{
+    QList<EdiDocSegment> out;
+    const int n = text.size();
+    int line = 0;
+    int segStart = -1;
+    int segLine = 0;
+
+    const auto finishSegment = [&](int end) {
+        const QString s = text.mid(segStart, end - segStart).trimmed();
+        const int start = segStart;
+        const int startLine = segLine;
+        segStart = -1;
+
+        // Тег: ведущие буквы/цифры, 2-3 символа (UNB, BGM, GS, ST, ...).
+        int tagLen = 0;
+        while (tagLen < s.size() && tagLen < 3 && s.at(tagLen).isLetterOrNumber())
+            ++tagLen;
+        if (tagLen < 2)
+            return;
+
+        EdiDocSegment seg;
+        seg.tag = s.left(tagLen);
+        seg.line = startLine;
+        seg.pos = start;
+
+        // Краткое содержимое: значение первого элемента, не длиннее 40 символов.
+        const int plus = s.indexOf(QLatin1Char('+'), tagLen);
+        if (plus >= 0)
+        {
+            const int next = s.indexOf(QLatin1Char('+'), plus + 1);
+            const QString val = (next < 0) ? s.mid(plus + 1) : s.mid(plus + 1, next - plus - 1);
+            seg.preview = val.left(40);
+        }
+        out.append(seg);
+    };
+
+    for (int i = 0; i < n; ++i)
+    {
+        const QChar ch = text.at(i);
+        const bool eol = (ch == QLatin1Char('\n'))
+                || (ch == QLatin1Char('\r') && (i + 1 >= n || text.at(i + 1) != QLatin1Char('\n')));
+
+        if (segStart < 0)
+        {
+            if (ch.isSpace())
+            {
+                if (eol)
+                    ++line;
+                continue;
+            }
+            segStart = i;
+            segLine = line;
+        }
+
+        if (ch == QLatin1Char('\''))
+        {
+            int releaseChars = 0;
+            for (int j = i - 1; j >= segStart && text.at(j) == QLatin1Char('?'); --j)
+                ++releaseChars;
+            if (releaseChars % 2 == 0)
+                finishSegment(i);
+        }
+
+        if (eol)
+            ++line;
+    }
+
+    // Последний сегмент может быть без завершающего терминатора.
+    if (segStart >= 0)
+        finishSegment(n);
+
+    return out;
+}
+
 // Если базы нет — показываем хотя бы найденные сегмент и элементы без описаний.
 static EdiSegment segmentPlaceholder(const QString &segStr)
 {
@@ -218,7 +298,11 @@ void InstanceObj::onFocusChanged(QWidget * /*old*/, QWidget *now)
     {
         if (w->inherits("QsciScintilla"))
         {
-            trackEditor(static_cast<QsciScintilla*>(w));
+            auto *edit = static_cast<QsciScintilla*>(w);
+            trackEditor(edit);
+            // Панель открыта и фокус ушёл в другой редактор — перестраиваем дерево.
+            if (m_dock && m_dock->isVisible() && edit != m_structEdit)
+                rebuildStructure(edit);
             return;
         }
     }
@@ -243,6 +327,13 @@ void InstanceObj::showStructureView()
         m_panel = new EdiPanel(m_dock);
         m_dock->setWidget(m_panel);
 
+        // Клик по узлу дерева — переход к сегменту, двойной клик — разбор в таблице.
+        connect(m_panel, &EdiPanel::segmentActivated, this, &InstanceObj::gotoSegment);
+        connect(m_panel, &EdiPanel::segmentAnalyzeRequested, this, [this](int /*pos*/, int line) {
+            analyzeLine(m_structEdit ? m_structEdit.data() : curEdit(), line);
+        });
+        connect(m_panel, &EdiPanel::refreshRequested, this, [this]() { rebuildStructure(); });
+
         // Докируем в главное окно (CCNotePad наследует QMainWindow), либо плавающее окно.
         if (QMainWindow *main = qobject_cast<QMainWindow*>(m_pNotepad))
             main->addDockWidget(Qt::RightDockWidgetArea, m_dock);
@@ -256,4 +347,38 @@ void InstanceObj::showStructureView()
         m_dock->show();
         m_dock->raise();
     }
+
+    // Структура всего документа + разбор сегмента под курсором, чтобы панель
+    // не открывалась пустой.
+    rebuildStructure();
+    if (QsciScintilla *edit = curEdit())
+    {
+        int line = 0, index = 0;
+        edit->getCursorPosition(&line, &index);
+        analyzeLine(edit, line);
+    }
+}
+
+void InstanceObj::rebuildStructure(QsciScintilla *edit)
+{
+    if (!m_panel)
+        return;
+    if (!edit)
+        edit = curEdit();
+    m_structEdit = edit;
+    m_panel->showStructure(edit ? parseEdiSegments(edit->text()) : QList<EdiDocSegment>());
+}
+
+void InstanceObj::gotoSegment(int pos, int line)
+{
+    QsciScintilla *edit = m_structEdit ? m_structEdit.data() : curEdit();
+    if (!edit)
+        return;
+
+    edit->SendScintilla(Sci::SCI_GOTOPOS, (unsigned long)pos, 0L);
+    // Центрируем строку сегмента на экране (как навигация в ndd-compareplus).
+    const long visLine = edit->SendScintilla(Sci::SCI_VISIBLEFROMDOCLINE, (unsigned long)line, 0L);
+    const long onScreen = edit->SendScintilla(Sci::SCI_LINESONSCREEN, 0UL, 0L);
+    edit->SendScintilla(Sci::SCI_SETFIRSTVISIBLELINE, (unsigned long)std::max<long>(visLine - onScreen / 2, 0), 0L);
+    edit->setFocus();
 }
