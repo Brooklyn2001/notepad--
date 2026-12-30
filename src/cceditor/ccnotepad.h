@@ -125,6 +125,7 @@ public:
 	void receiveEditDrop(QDropEvent* e);
 #ifdef Q_OS_WIN
 	int runAsAdmin(const QString & filePath);
+	bool saveFileWithAdminPrivileges(const QString & fileName, ScintillaEditView* pEdit);
 	void checkAppFont();
 #else
 	bool saveFileWithRootPrivileges(const QString & fileName, ScintillaEditView* pEdit);

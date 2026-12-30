@@ -118,6 +118,20 @@ if(CMAKE_HOST_UNIX)
             "$<TARGET_FILE_DIR:${PROJECT_NAME}>/ndd-root-save")
 endif()
 
+# Windows: хелпер сохранения с правами администратора (UAC), аналог ndd-root-save
+# под Linux. Нативный Win32, без Qt; кладётся рядом с exe и ставится вместе с ним.
+if(CMAKE_HOST_WIN32)
+    add_executable(ndd-root-save src/windows/ndd-root-save.cpp)
+    target_compile_features(ndd-root-save PRIVATE cxx_std_17)
+    # Хелпер должен собраться до POST_BUILD-копии рядом с exe
+    add_dependencies(${PROJECT_NAME} ndd-root-save)
+    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "$<TARGET_FILE:ndd-root-save>"
+            "$<TARGET_FILE_DIR:${PROJECT_NAME}>/ndd-root-save.exe"
+        COMMENT "Копирование ndd-root-save.exe рядом с exe")
+endif()
+
 # --- Тесты (QTest + CTest) ---
 option(BUILD_TESTING "Build unit tests" ON)
 if(BUILD_TESTING)
@@ -152,6 +166,8 @@ if(CMAKE_HOST_UNIX)
     include(CPack)
 elseif(CMAKE_HOST_WIN32)
     install(TARGETS ${PROJECT_NAME} DESTINATION "/")
+    # Хелпер сохранения с правами администратора — рядом с exe (NSIS пакует всё дерево)
+    install(TARGETS ndd-root-save DESTINATION "/")
     install(DIRECTORY ${PROJECT_SOURCE_DIR}/src/themes DESTINATION "/")
     if(EXISTS "${CMAKE_BINARY_DIR}/bin")
         install(DIRECTORY "${CMAKE_BINARY_DIR}/bin/"

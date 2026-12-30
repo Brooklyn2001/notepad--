@@ -1630,6 +1630,18 @@ Do you want to save it with root (administrator) privileges?</source>
 <translation>Не удалось сохранить %1 с правами root:
 %2</translation>
 </message>
+<message>
+<source>The helper for administrator saving (ndd-root-save.exe) was not found. Please reinstall Notepad--.</source>
+<translation>Хелпер сохранения с правами администратора (ndd-root-save.exe) не найден. Переустановите Notepad--.</translation>
+</message>
+<message>
+<source>Failed to start the administrator saving helper.</source>
+<translation>Не удалось запустить хелпер сохранения с правами администратора.</translation>
+</message>
+<message>
+<source>Helper exit code: %1</source>
+<translation>Код завершения хелпера: %1</translation>
+</message>
 </context>
 <context>
 <name>CTipWin</name>

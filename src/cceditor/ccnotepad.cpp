@@ -63,9 +63,7 @@
 #include <QWidgetAction>
 #include <QListWidgetItem>
 #include <QLibrary>
-#ifndef Q_OS_WIN
 #include <QTemporaryFile>
-#endif
 
 #include "Sorters.h"
 
@@ -1043,6 +1041,117 @@ int CCNotePad::runAsAdmin(const QString& filePath)
 		exit(0);*/
 		return 1;
 	}
+}
+
+// Сохранение файла с правами администратора через UAC (Windows) — аналог
+// saveFileWithRootPrivileges под Linux (pkexec). Содержимое пишется во временный
+// файл, затем хелпер ndd-root-save.exe, запущенный с повышением прав (verb "runas"),
+// записывает его в цель, сохраняя ACL/владельца/атрибуты целевого файла.
+// Возвращает true, только если файл реально сохранён.
+bool CCNotePad::saveFileWithAdminPrivileges(const QString& fileName, ScintillaEditView* pEdit)
+{
+	const QString helperPath = QCoreApplication::applicationDirPath() + QStringLiteral("/ndd-root-save.exe");
+	if (!QFileInfo::exists(helperPath))
+	{
+		QMessageBox::warning(this, tr("Save as Root"), tr("The helper for administrator saving (ndd-root-save.exe) was not found. Please reinstall Notepad--."));
+		return false;
+	}
+
+	if (QMessageBox::Yes != QMessageBox::question(this, tr("Save as Root"),
+		tr("The file is not writable:\n%1\n\nDo you want to save it with root (administrator) privileges?").arg(fileName),
+		QMessageBox::Yes | QMessageBox::No, QMessageBox::No))
+	{
+		return false;
+	}
+
+	// Формируем содержимое так же, как в обычном saveWork (кодировка + BOM)
+	const QString textOut = pEdit->text();
+	CODE_ID dstCode = static_cast<CODE_ID>(pEdit->property(Edit_Text_Code).toInt());
+	CODE_ID saveCode = dstCode;
+	switch (dstCode)
+	{
+	case CODE_ID::UNICODE_BE:
+	case CODE_ID::UNICODE_LE:
+	case CODE_ID::UTF8_BOM:
+	case CODE_ID::GBK:
+	case CODE_ID::BIG5:
+	case CODE_ID::CP1251:
+	case CODE_ID::CP866:
+	case CODE_ID::KOI8_R:
+	case CODE_ID::ISO8859_5:
+		break;
+	default:
+		saveCode = CODE_ID::UTF8_NOBOM;
+		break;
+	}
+
+	QByteArray dataToSave = Encode::getEncodeStartFlagByte(dstCode);
+	dataToSave += Encode::fromUnicode(saveCode, textOut);
+
+	QTemporaryFile tmpFile(QDir::tempPath() + QStringLiteral("/ndd-XXXXXX"));
+	tmpFile.setAutoRemove(false);
+	if (!tmpFile.open() || tmpFile.write(dataToSave) != dataToSave.size())
+	{
+		QMessageBox::warning(this, tr("Save as Root"), tr("Failed to prepare the temporary file for root saving."));
+		return false;
+	}
+	const QString tmpPath = tmpFile.fileName();
+	tmpFile.close();
+	const QString resultPath = tmpPath + QStringLiteral(".result");
+
+	// Запуск хелпера с повышением прав: диалог UAC показывает сама Windows.
+	const std::wstring helperW = helperPath.toStdWString();
+	const std::wstring paramsW = QStringLiteral("\"%1\" \"%2\" \"%3\"").arg(tmpPath, fileName, resultPath).toStdWString();
+
+	SHELLEXECUTEINFOW sei = {};
+	sei.cbSize = sizeof(sei);
+	sei.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI;
+	sei.hwnd = reinterpret_cast<HWND>(winId());
+	sei.lpVerb = L"runas";
+	sei.lpFile = helperW.c_str();
+	sei.lpParameters = paramsW.c_str();
+	sei.nShow = SW_HIDE;
+
+	bool saved = false;
+	if (!ShellExecuteExW(&sei))
+	{
+		if (GetLastError() == ERROR_CANCELLED)
+		{
+			// Пользователь отказал в повышении прав (закрыл диалог UAC)
+			ui.statusBar->showMessage(tr("Saving with root privileges was cancelled."));
+		}
+		else
+		{
+			QMessageBox::warning(this, tr("Save as Root"), tr("Failed to start the administrator saving helper."));
+		}
+	}
+	else
+	{
+		WaitForSingleObject(sei.hProcess, INFINITE);
+		DWORD exitCode = 1;
+		GetExitCodeProcess(sei.hProcess, &exitCode);
+		CloseHandle(sei.hProcess);
+
+		if (exitCode == 0)
+		{
+			saved = true;
+		}
+		else
+		{
+			QString errText;
+			QFile resFile(resultPath);
+			if (resFile.open(QIODevice::ReadOnly))
+				errText = QString::fromUtf8(resFile.readAll()).trimmed();
+			if (errText.isEmpty())
+				errText = tr("Helper exit code: %1").arg(exitCode);
+			QMessageBox::warning(this, tr("Save as Root"),
+				tr("Failed to save %1 with root privileges:\n%2").arg(fileName, errText));
+		}
+	}
+
+	QFile::remove(tmpPath);
+	QFile::remove(resultPath);
+	return saved;
 }
 #endif
 
@@ -5661,10 +5770,16 @@ bool  CCNotePad::saveFile(QString fileName, ScintillaEditView* pEdit, bool isBak
 
 		if (!power.testFlag(QFile::WriteUser))
 		{
-			//文件不能写
+			// Файл недоступен для записи
 #ifndef Q_OS_WIN
 			// Linux: предлагаем сохранить через pkexec (сохранение с правами root)
 			if (!isStatic && saveFileWithRootPrivileges(fileName, pEdit))
+			{
+				return true;
+			}
+#else
+			// Windows: предлагаем сохранить с правами администратора (UAC + ndd-root-save.exe)
+			if (!isStatic && saveFileWithAdminPrivileges(fileName, pEdit))
 			{
 				return true;
 			}
@@ -5691,20 +5806,12 @@ bool  CCNotePad::saveFile(QString fileName, ScintillaEditView* pEdit, bool isBak
 		if (!isStatic)
 		{
 #ifdef Q_OS_WIN
-			//打开失败，这里一般是权限问题导致。如果是windows，在外面申请权限后继续处理
-			if (QFileDevice::OpenError == file.error())
+			// Открытие не удалось (обычно из-за прав): предлагаем сохранить
+			// с правами администратора через UAC-хелпер, без второй копии редактора.
+			if (QFileDevice::OpenError == file.error() && saveFileWithAdminPrivileges(fileName, pEdit))
 			{
-				//先把当前文件的内容，保存到临时的目录中。
-				QString tempDir = getGlboalTempSaveDir();
-				QFileInfo fi(fileName);
-				QString saveTempFile = QString("%1\\%2").arg(tempDir).arg(fi.fileName());
-				saveFile(saveTempFile, pEdit, false, true, false);
-
-				//后面新打开的文件，再去读取该文件。
-				this->runAsAdmin(fileName);
-
-				return false;
-		}
+				return true;
+			}
 #endif
 			if (isSwapFile)
 			{
