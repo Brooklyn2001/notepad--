@@ -190,8 +190,16 @@ member not allowed`. Не включайте его обратно и не уд�
   `System.Data.SQLite.dll` **не нужна** и для Linux в том числе (драйвер входит в
   qtbase). Это и есть кроссплатформенный путь.
 - Двойной клик по строке сегмента анализирует её (сигнал `QsciScintillaBase::SCN_DOUBLECLICK`).
-- Структура панели Structure View: таблица **Value / Element / Component** + чекбокс
-  «Show empty values».
+- Структура панели Structure View: дерево структуры **всего документа** (конверты
+  EDIFACT UNB/UNG/UNH и X12 ISA/GS/ST; клик — переход к сегменту, двойной клик —
+  разбор в таблице) + таблица **Value / Element / Component** + чекбокс
+  «Show empty values» + кнопка «Refresh». Дерево перестраивается при открытии
+  панели, по «Refresh» и при смене редактора; парсер — `parseEdiSegments()`
+  в `instanceobj.cpp` (учитывает экранирование `?'`, работает и с неформатированным
+  документом). Дерево — расширение относительно оригинала: в NppEdiAnalyzer
+  Structure View показывает только один сегмент (TreeView в оригинале закомментирован).
+- Описаний сегментов в `NppEdiAnalyzer.db` нет (только элементы/компоненты) — короткие
+  описания служебных сегментов заданы в `panel.cpp` (`segmentTitle`).
 
 ## Плагин ndd-compareplus
 
